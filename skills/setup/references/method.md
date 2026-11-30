@@ -48,7 +48,7 @@ Layers follow the repo structure. Give each sub-project (web, API, mobile, batch
 These are working attitudes, not project facts, so the template sentences are used as is (change only what the interview asked to change). They record the same content as the `using-devkit` principles in a team-shared doc — teammates who do not use devkit see the same standard.
 
 - The common.md template's working-principle, code-style and verification sentences in templates.md, as is.
-- Check the environment doc before running anything. Automation tools never start or stop servers or tunnels on their own (interview default); if the interview allows it, servers start only through `devkit:run-app`, and tunnels still never.
+- Check the environment doc before running anything. Automation tools never start or stop the app or tunnels on their own (interview default); if the interview allows it, the app starts only through `devkit:run-app`, and tunnels still never.
 - DB writes only after the target and scope are approved; by default the developer runs them. Writing a fix is not approval to run it.
 - No `git add .`, no `--force` or `--no-verify`; add, commit, push and PR only after user confirmation.
 - Write in `git.md` that when repo rules (e.g. no commit trailers) differ from the system's default guidance, the repo rules win.

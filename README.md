@@ -17,7 +17,7 @@ Skills and docs are written in English; Claude answers in the language of each r
 | Implement | `/devkit:develop` | Implements the approved plan, DB change and rollback SQL (`00_check` → `01_change` → `99_rollback`, run by a person), verification and regression check (executable premises run before the report; a false one goes back to analyze; `keep`/`repro` rows are captured on pre-change code before the first edit with `skills/check/scripts/baseline.py` and compared after, and a repro that already passes goes back to analyze), per-requirement report |
 | Screens | `/devkit:develop-screen` | Builds screens from a screen design document (attached or local pptx, pdf, slide images, or a link a connected tool reads): splits pages, writes a per-screen spec with status, traces impact, designs DB changes, approval gate, implements, writes SQL, compares the result with the mockup and reports per feature number. Repo specifics (folders, layers, status symbols, glossary, checks) come from the local `.devkit/develop-screen/profile.md` |
 | Verify | `/devkit:check` | Runs only the lint, type, build and test commands related to the change, then writes a run record. Commands come from the local `.devkit/checks.md` or the repo rules; otherwise Claude infers them from language-neutral evidence (files, CI command lines, shell blocks in docs), confirms them with you once and records them (user-invoked only) |
-| Run | `/devkit:run-app` | Starts, checks and stops the app servers without an IDE from the repo's local `.devkit/runtime.json`: TCP preflight (DB tunnel), start in dependency order, health wait, logs and PID state per checkout, separate ports per worktree, a runtime run record. Without the config it offers to write one. Never opens tunnels, never takes over a port in use |
+| Run | `/devkit:run-app` | Brings the app up the way a user runs it — web and API servers, a desktop app, a simulator or emulator, a game build — from the repo's local `.devkit/runtime.json`, so a change can be tried hands-on: steps that serve, run once (build, install) or launch (hand the app to the OS or a device), readiness by URL, port, log line, process or a command, preflight (DB tunnel), logs and state per checkout, separate ports per worktree. After `up` it prints where to open it and hands over a checklist from the analysis doc; the user's result is recorded with `--by user` and counted as human-verified. Without the config it offers to write one. Never opens tunnels, never takes over a port in use |
 | Commit | `/devkit:commit` | Commits named files following the repo's Git rules |
 | Push | `/devkit:push` | Checks outgoing commits and whether the remote is ahead, blocks protected-branch and force pushes, then pushes |
 | PR/MR | `/devkit:pr-publish` | Review → title and body draft → confirmation → create or update the PR/MR with `gh`/`glab`. Pins the remote SHA, publishes only what it reviewed and stops if the remote moved. Branches that change `docs/rules/` or `.claude/` get a "Rules / devkit changes" section |
@@ -79,12 +79,12 @@ Analysis docs, the frozen `analysis.approved.md`, cross-check runs (`cross-check
 | 1. Scan | A script collects language-neutral evidence (layout, CI, config ports and profiles, schema folders, shared modules, the existing commit convention); Claude reads the build and config files it points to to settle the stack and infer check commands |
 | 2. Interview | Asks only what the scan cannot settle, in two or three rounds, each question with a recommended answer |
 | 3. Plan approval | Shows the list of files to create. Nothing is written before approval |
-| 4. Write | Writes only what has evidence. Existing docs are extended, not overwritten. If you allowed Claude to start servers, it also writes the local `.devkit/runtime.json` for `/devkit:run-app` |
+| 4. Write | Writes only what has evidence. Existing docs are extended, not overwritten. If you allowed Claude to start the app, it also writes the local `.devkit/runtime.json` for `/devkit:run-app` |
 | 5. Check | Looks for broken links, secret-shaped values and unfilled placeholders |
 
 Questions the interview asks, for example:
 
-- May Claude start and stop the servers?
+- May Claude start and stop the app (servers, desktop app, simulator …) for hands-on checks?
 - Who runs DB write SQL?
 - How far may Claude go with commit, push and PR?
 - Add AI attribution to commits and PRs?

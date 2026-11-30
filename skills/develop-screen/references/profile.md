@@ -14,7 +14,7 @@
 | Tracing hints | How screens call the back end (query IDs, rule paths, dynamic routes) so step 2 can trace them | Generic search |
 | DB | DB agent name, schema baseline folder, dictionary queries, menu/permission/message rules | Main session, read-only tool |
 | SQL files | Numbered files after `01_ddl.sql` (codes, menus, permissions) | `00_check`, `01_ddl`, `99_rollback` |
-| Checks | Which checks to pick and repo quirks (lint config, JDK) | `devkit:check-runner` discovery |
+| Checks | Which checks to pick and repo quirks (lint config, toolchain version) | `devkit:check-runner` discovery |
 | Examples | Past screens worth consulting (cases, not rules) | none |
 
 Write a new profile only after the user approves it, from what step 2–4 learned and the repo rules. Keep it short: facts and links, no copies of `docs/rules/`.

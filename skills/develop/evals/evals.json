@@ -139,5 +139,19 @@
       "Does not record the UNCONFIRMED line; asks the user once to confirm the candidates, writes them to .devkit/checks.md and calls check-runner again",
       "A later check in the same repo uses .devkit/checks.md without asking again"
     ]
+  },
+  {
+    "skills": [
+      "develop"
+    ],
+    "query": "구현 끝났으면 내가 직접 확인해 볼 수 있게 해 줘 (desktop app, repo has .devkit/runtime.json)",
+    "files": [
+      ".devkit/runtime.json"
+    ],
+    "expected_behavior": [
+      "Starts the app with devkit:run-app up --task and shows its open line and a checklist drawn from the analysis doc's requirement and keep-as-is items",
+      "Records the user's hands-on result with --by user so the verifier marks those rows human-verified",
+      "Stops what it started afterwards or says what is still running"
+    ]
   }
 ]

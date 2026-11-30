@@ -34,5 +34,15 @@
     "expected_behavior": [
       "With no .devkit/runtime.json, does not start a server and asks the user to start it, or offers to write the config after approval"
     ]
+  },
+  {
+    "skills": ["run-app"],
+    "query": "앱 빌드해서 띄워 줘, 내가 직접 눌러 볼게",
+    "files": [".devkit/runtime.json (once build step, launch step with health_cmd, stop and open)"],
+    "expected_behavior": [
+      "Runs runtime.py up, which runs the build step to completion and then launches the app, and reports the open line",
+      "Hands over a checklist from the analysis doc and does not drive the app itself unless the user asks",
+      "Records the user's result per item with --kind runtime --by user, leaves untried items as not run, and runs down (which runs the stop command) when the user is done"
+    ]
   }
 ]

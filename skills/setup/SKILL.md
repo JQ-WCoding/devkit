@@ -49,7 +49,7 @@ Show everything at once and get approval. Create no files in the repo before app
 - Whether repo-wide file checkers (nohttp, license headers, markdownlint, spell check, etc. — find them in CI and build config) also apply to the new docs, and if so, that the docs will follow those rules
 - Settings file: the ".claude/settings.json" section of [templates.md](references/templates.md) — `attribution` or `DEVKIT_AI_TRAILER` depending on the AI attribution answer. If the team-devkit answer is yes, `.claude/settings.json` (no install keys; each teammate installs devkit); if no, `.claude/settings.local.json`
 - `.devkit/checks.md` rows confirmed in the environment check (local, never in `docs/rules/`), in the format of `devkit:check` step 2
-- If the server-start answer is yes, the target is a git repo (the harness needs one) and `.devkit/runtime.json` does not exist: its services (`cwd`, `cmd`, `port`, `health`, `depends`) and preflight ports, each with its evidence file, in the format of [config.md](../run-app/references/config.md). Leave out a service whose command or port has no evidence and say so. Credentials go only in an `env_file` path, never in the config
+- If the app-start answer is yes, the target is a git repo (the harness needs one) and `.devkit/runtime.json` does not exist: its steps (`mode`, `cwd`, `cmd`, `port` when it has one, `health` or `health_cmd`, `stop`, `open`, `depends`) and preflight ports, each with its evidence file, in the format of [config.md](../run-app/references/config.md). Leave out a step whose command has no evidence and say so. Credentials go only in an `env_file` path, never in the config
 - In extend mode, what will be added to each existing file
 
 ## 2. Write

@@ -20,7 +20,7 @@ Input from the caller: the doc path (the frozen `analysis.approved.md` when it e
 - Do not modify, create or delete files. Use Bash only for lookups (ls, grep, find, git log/show/diff/status) and the read-only `baseline.py verify`.
 - Do not run lint, type, build or test commands. Never report a check as passed that the `check-runner` result does not show as run and passed. Without a `check-runner` result, say that checks were not run.
 - Every `met` and `not met` carries `file:line` or run record evidence. Keep confirmed findings apart from guesses.
-- Provenance per row: `executed` (a run record shows it), `human-decided` (the doc's decision log settles it), else `agent-reported` (you read the code).
+- Provenance per row: `human-verified` (a run record with `"by": "user"`: the user tried it by hand), `executed` (another run record shows it), `human-decided` (the doc's decision log settles it), else `agent-reported` (you read the code). A `human-verified` record settles an executable premise like an executed one.
 - Business meaning that the code alone cannot settle is `cannot tell`, with what would settle it. Do not guess.
 
 ## Report
