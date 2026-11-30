@@ -3,6 +3,8 @@
 Usage:
   python3 -I record_run.py --repo <repo> [--task <id>] --line "CHECKS: PASS (2 not run)" [--summary <text>]
   python3 -I record_run.py --repo <repo> [--task <id>] --kind db --verdict FAIL --summary <text> [--items <json file|->]
+  python3 -I record_run.py --repo <repo> [--task <id>] --kind runtime --verdict PASS --by user --summary <text> ...
+--by user marks a runtime or db check that the user did by hand (the record says so; reports call it human-verified).
 Prints the path of the written file on stdout and `verdict: <PASS|FAIL|PARTIAL>` on stderr (quote that word in
 reports). Records go to <main repo>/.devkit/work/<task>/runs/ (or .devkit/runs/ without a task); --work-dir overrides
 the work folder when the repo rules name another one.
@@ -92,7 +94,8 @@ def check_items(items):
     return items
 
 
-def write_record(repo, kind, verdict, summary, task=None, items=None, log=None, started_at=None, work_dir=None, extra=None):
+def write_record(repo, kind, verdict, summary, task=None, items=None, log=None, started_at=None, work_dir=None, extra=None,
+                 by=None):
     if kind not in KINDS:
         raise ValueError(f'kind must be one of {KINDS}')
     if extra and (kind != 'baseline' or set(extra) - BASELINE_KEYS):
@@ -115,6 +118,8 @@ def write_record(repo, kind, verdict, summary, task=None, items=None, log=None, 
         'started_at': started_at, 'finished_at': now.isoformat(timespec='seconds'),
         'items': check_items(items or []), 'log': log, **(extra or {}),
     }
+    if by:
+        record['by'] = by
     stamp = now.strftime('%Y%m%dT%H%M%SZ')
     path = os.path.join(folder, f'{stamp}-{kind}.json')
     n = 1
@@ -138,6 +143,7 @@ def main(argv=None):
     p.add_argument('--items', help='JSON file with the item list, or - for stdin')
     p.add_argument('--log')
     p.add_argument('--work-dir')
+    p.add_argument('--by', choices=('user',), help='the user did this check by hand (runtime or db records only)')
     a = p.parse_args(argv)
     try:
         if a.line:
@@ -147,11 +153,13 @@ def main(argv=None):
             kind, verdict, summary = a.kind, a.verdict, a.summary
         else:
             raise ValueError('pass --line, or both --kind and --verdict')
+        if a.by and (a.line or kind not in ('runtime', 'db')):
+            raise ValueError('--by user goes only with --kind runtime or --kind db (a hands-on check), not with a line')
         items = []
         if a.items:
             text = sys.stdin.read() if a.items == '-' else open(a.items, encoding='utf-8').read()
             items = json.loads(text)
-        path, note = write_record(a.repo, kind, verdict, summary, a.task, items, a.log, work_dir=a.work_dir)
+        path, note = write_record(a.repo, kind, verdict, summary, a.task, items, a.log, work_dir=a.work_dir, by=a.by)
     except (ValueError, OSError) as e:
         print(f'record_run: {e}', file=sys.stderr)
         return 2

@@ -1,4 +1,5 @@
-"""devkit runtime harness: start, check and stop a repo's app servers from <main repo>/.devkit/runtime.json.
+"""devkit runtime harness: bring a repo's app up the way a user runs it (servers, desktop apps, simulators, game
+builds …) so a change can be tried hands-on, then check and stop it, from <main repo>/.devkit/runtime.json.
 
 Usage (run with python3 -I; --repo defaults to the current folder, a main checkout or a git worktree):
   runtime.py preflight              check the TCP prerequisites (DB tunnel and so on); starts nothing
@@ -6,6 +7,8 @@ Usage (run with python3 -I; --repo defaults to the current folder, a main checko
   runtime.py status [--json]        services of this instance: pid, port, health
   runtime.py down [svc...]          stop what this harness started for this instance and wait for the ports to free
   runtime.py logs <svc> [-n N]      tail a service log
+Service modes: serve (long-running process, the default), once (runs to completion, exit 0 = PASS: build, install),
+launch (hands the app to the OS or a device and exits; readiness from health or health_cmd, stopped by stop).
 Each checkout is one instance: the main checkout uses the configured ports, each worktree gets its own port slot.
 State and logs: <main repo>/.devkit/runtime/<instance>/. The harness only stops processes it started itself, and never
 starts anything that a port already in use would collide with (an IDE run, another session).
@@ -37,6 +40,9 @@ PROBE_TIMEOUT = 3     # seconds per HTTP or TCP probe; a local server that is up
 STOP_GRACE = 20       # seconds after SIGTERM before SIGKILL; Spring Boot shutdown hooks finish well inside this
 PORT_FREE_WAIT = 10   # seconds to wait for a port to close after the process is gone
 TAIL = 40             # log lines shown when a start fails
+ALIVE_DEFAULT = 3     # seconds a portless service without health must stay alive to count as started
+ONCE_TIMEOUT = 1800   # seconds a once step (build, install) may run unless the config sets "timeout"
+MODES = ('serve', 'once', 'launch')
 PLACEHOLDER = re.compile(r'\{([\w.-]+)\}')
 
 
@@ -63,6 +69,9 @@ def load_config(main):
             cfg = json.load(f)
     except ValueError as e:
         raise HarnessError(f'{path}: invalid JSON ({e})')
+    if 'java_home' in cfg or any('java_home' in s for s in cfg.get('services') or []):
+        raise HarnessError(f'{path}: "java_home" is no longer supported; put JAVA_HOME in "env" and its bin folder '
+                           'in "path_prepend" (top level or per service)')
     names = []
     for i, s in enumerate(cfg.get('services') or []):
         where = f'{path}: services[{i}]'
@@ -70,10 +79,20 @@ def load_config(main):
             raise HarnessError(f'{where}.name must be letters, digits, "_" or "-"')
         if s['name'] in names:
             raise HarnessError(f'{where}.name {s["name"]!r} is duplicated')
-        if not isinstance(s.get('port'), int):
-            raise HarnessError(f'{where}.port must be an integer')
-        if not (isinstance(s.get('cmd'), list) and s['cmd'] and all(isinstance(c, str) for c in s['cmd'])):
-            raise HarnessError(f'{where}.cmd must be a non-empty list of strings (no shell)')
+        if 'port' in s and not isinstance(s['port'], int):
+            raise HarnessError(f'{where}.port must be an integer when set')
+        mode = s.setdefault('mode', 'serve')
+        if mode not in MODES:
+            raise HarnessError(f'{where}.mode must be one of {", ".join(MODES)}')
+        for key in ('cmd', 'health_cmd', 'stop'):
+            v = s.get(key)
+            if (key == 'cmd' or v is not None) and not (isinstance(v, list) and v and all(isinstance(c, str) for c in v)):
+                raise HarnessError(f'{where}.{key} must be a non-empty list of strings (no shell)')
+        if mode == 'launch' and not (s.get('health') or s.get('health_cmd')):
+            raise HarnessError(f'{where}: a launch service needs "health" or "health_cmd" to tell that the app is up')
+        if mode == 'launch' and str(s.get('health', '')).startswith('alive:') and not s.get('health_cmd'):
+            raise HarnessError(f'{where}: "alive:" cannot tell a launched app is up (the harness does not own its process); '
+                               'use "health_cmd" or a URL')
         for d in s.get('depends') or []:
             if d not in names:
                 raise HarnessError(f'{where}.depends {d!r} must name a service listed earlier')
@@ -219,10 +238,39 @@ def probe(url):
         return (False, type(getattr(e, 'reason', e)).__name__)
 
 
+def ready(entry, env=None):
+    """(ready, detail) for a started service from its state entry: health_cmd, URL, tcp://, log:<regex> or alive:<s>."""
+    if entry.get('health_cmd'):
+        try:
+            r = subprocess.run(entry['health_cmd'], cwd=entry.get('cwd'), env=env, capture_output=True,
+                               timeout=max(PROBE_TIMEOUT, 10))
+            return (r.returncode == 0, f'health_cmd exit {r.returncode}')
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return (False, f'health_cmd {type(e).__name__}')
+    health = entry.get('health') or ''
+    if health.startswith('log:'):
+        try:
+            with open(entry['log'], encoding='utf-8', errors='replace') as f:
+                return (re.search(health[4:], f.read()) is not None, 'log matched')
+        except OSError:
+            return (False, 'no log')
+    if health.startswith('alive:'):
+        up = alive(entry.get('pid'))
+        age = time.time() - entry.get('t0', time.time())
+        return (up and age >= float(health[6:]), f'alive {int(age)}s' if up else 'process gone')
+    return probe(health)
+
+
+def default_health(svc):
+    if svc.get('health'):
+        return svc['health']
+    return 'tcp://localhost:{port}' if 'port' in svc else f'alive:{ALIVE_DEFAULT}'
+
+
 # ---------- placeholders and ports ----------
 
 def ports_for(cfg, slot):
-    return {s['name']: s['port'] + slot * PORT_STEP for s in cfg['services']}
+    return {s['name']: s['port'] + slot * PORT_STEP for s in cfg['services'] if 'port' in s}
 
 
 def expand(text, values):
@@ -235,7 +283,9 @@ def expand(text, values):
 
 
 def values_for(svc, ports, root, instance):
-    v = {'root': root, 'instance': instance, 'port': ports[svc['name']]}
+    v = {'root': root, 'instance': instance}
+    if svc['name'] in ports:
+        v['port'] = ports[svc['name']]
     v.update({f'{n}.port': p for n, p in ports.items()})
     return v
 
@@ -246,7 +296,7 @@ def claimed_ports(main, instance):
     folder = os.path.join(main, STATE_DIR)
     for name in (os.listdir(folder) if os.path.isdir(folder) else []):
         if name != instance:
-            taken.update(s.get('port') for s in read_state(main, name).get('services', {}).values())
+            taken.update(s['port'] for s in read_state(main, name).get('services', {}).values() if s.get('port'))
     return taken
 
 
@@ -311,9 +361,6 @@ def read_env_file(path):
 
 def child_env(cfg, svc, values):
     env = dict(os.environ)
-    java_home = svc.get('java_home') or cfg.get('java_home')
-    if java_home:
-        env['JAVA_HOME'] = expand(java_home, values)
     for scope in (cfg, svc):  # service-level keys override top-level ones
         if scope.get('env_file'):
             rel = expand(scope['env_file'], values)
@@ -325,8 +372,6 @@ def child_env(cfg, svc, values):
         for k, v in (scope.get('env') or {}).items():
             env[k] = expand(str(v), values)
     prepend = [expand(p, values) for p in (cfg.get('path_prepend') or []) + (svc.get('path_prepend') or [])]
-    if java_home:
-        prepend.insert(0, os.path.join(env['JAVA_HOME'], 'bin'))
     if prepend:
         env['PATH'] = os.pathsep.join(prepend + [env.get('PATH', '')])
     return env
@@ -358,17 +403,59 @@ def start(cfg, svc, values, root, logdir):
     return proc, log
 
 
-def wait_healthy(svc, proc, url, timeout):
+def wait_ready(svc, proc, entry, env, timeout):
     end = time.time() + timeout
     last = 'no answer'
     while time.time() < end:
-        if proc is not None and proc.poll() is not None:
-            return False, f'process exited with code {proc.returncode} before it was healthy'
-        ok, last = probe(url)
+        code = proc.poll() if proc is not None else None
+        if code is not None and (svc['mode'] == 'serve' or code != 0):
+            return False, f'process exited with code {code} before it was healthy'
+        ok, last = ready(entry, env)
         if ok:
             return True, last
-        time.sleep(POLL)
+        time.sleep(POLL if svc['mode'] != 'serve' or not entry.get('health', '').startswith('alive:') else 0.5)
     return False, f'not healthy within {timeout}s (last: {last})'
+
+
+def run_once(svc, proc, timeout):
+    try:
+        code = proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        stop_group(proc.pid)
+        return False, f'did not finish within {timeout}s'
+    return (code == 0, 'exited with code 0' if code == 0 else f'exited with code {code}')
+
+
+def entry_point(svc, values, health):
+    if svc.get('open'):
+        return expand(svc['open'], values)
+    return health if health.startswith(('http://', 'https://')) else ''
+
+
+def env_for(cfg, name, state, root, instance):
+    """The child environment of a configured service (for health_cmd and stop), or None if it is gone from the config."""
+    svc = next((s for s in cfg['services'] if s['name'] == name), None)
+    if svc is None:
+        return None
+    try:
+        return child_env(cfg, svc, values_for(svc, ports_for(cfg, state.get('slot', 0)), root, instance))
+    except HarnessError:
+        return None
+
+
+def stop_entry(entry, env):
+    """Stop one started service; returns a warning or ''."""
+    if entry.get('mode') == 'launch':
+        if not entry.get('stop'):
+            return 'no stop command in the config; close the app yourself'
+        try:
+            r = subprocess.run(entry['stop'], cwd=entry.get('cwd'), env=env, capture_output=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return f'stop command failed ({type(e).__name__})'
+        return '' if r.returncode == 0 else f'stop command exited with code {r.returncode}'
+    if alive(entry.get('pid')):
+        stop_group(entry['pid'])
+    return ''
 
 
 def cmd_up(args, cfg, main, root, instance):
@@ -388,61 +475,79 @@ def cmd_up(args, cfg, main, root, instance):
             failed = 'preflight'
         failed_log = None
         for svc in ([] if failed else services):
-            name, port = svc['name'], ports[svc['name']]
+            name, port, mode = svc['name'], ports.get(svc['name']), svc['mode']
             try:
                 values = values_for(svc, ports, root, instance)
-                url = expand(svc.get('health') or 'tcp://localhost:{port}', values)
-                child_env(cfg, svc, values)  # surface env_file / placeholder errors before anything starts
+                health = expand(default_health(svc), values)
+                env = child_env(cfg, svc, values)  # surface env_file / placeholder errors before anything starts
+                fill = lambda key: [expand(c, values) for c in svc[key]] if svc.get(key) else None  # noqa: E731
+                health_cmd, stop = fill('health_cmd'), fill('stop')
+                cwd = os.path.join(root, expand(svc.get('cwd', '.'), values))
+                entry_open = entry_point(svc, values, health)
             except HarnessError as e:
                 items.append({'name': name, 'result': 'FAIL', 'detail': str(e)})
                 failed = name
                 break
+            where = f'port {port}, ' if port else ''
             mine = state['services'].get(name)
-            if mine and alive(mine.get('pid')):
-                ok, detail = probe(url)
-                items.append({'name': name, 'result': 'PASS' if ok else 'FAIL',
-                              'detail': f'already running (pid {mine["pid"]}, port {port}, {detail})'})
-                if not ok:
-                    failed = name
-                    break
-                continue
+            if mine and (alive(mine.get('pid')) or mine.get('mode') == 'launch'):
+                ok, detail = ready(mine, env)
+                if ok or mine.get('mode') != 'launch':
+                    pid = f'pid {mine["pid"]}, ' if mine.get('pid') else ''
+                    items.append({'name': name, 'result': 'PASS' if ok else 'FAIL',
+                                  'detail': f'already running ({pid}{where}{detail})'})
+                    if not ok:
+                        failed = name
+                        break
+                    continue
             state['services'].pop(name, None)
-            if port_in_use(port):
+            if port and port_in_use(port):
                 items.append({'name': name, 'result': 'FAIL',
                               'detail': f'port {port} is already in use by {listener(port)}; stop it first '
                                         '(an IDE run or another session) and run up again'})
                 failed = name
                 break
-            print(f'starting {name} on port {port} ...', flush=True)
+            print(f'starting {name}' + (f' on port {port}' if port else '') + f' ({mode}) ...', flush=True)
             try:
                 proc, log = start(cfg, svc, values, root, logdir)
             except HarnessError as e:
                 items.append({'name': name, 'result': 'FAIL', 'detail': str(e)})
                 failed, failed_log = name, os.path.join(logdir, f'{name}.log')
                 break
-            state['services'][name] = {'pid': proc.pid, 'port': port, 'health': url, 'log': log,
-                                       'commit': record_run.git(root, 'rev-parse', '--short', 'HEAD'),
-                                       'started_at': datetime.datetime.now().isoformat(timespec='seconds')}
+            if mode == 'once':
+                ok, detail = run_once(svc, proc, int(svc.get('timeout', ONCE_TIMEOUT)))
+                items.append({'name': name, 'result': 'PASS' if ok else 'FAIL', 'detail': detail})
+                if not ok:
+                    failed, failed_log = name, log
+                    print(f'--- last lines of {log} ---\n{tail(log)}', flush=True)
+                    break
+                continue
+            entry = {'mode': mode, 'pid': proc.pid if mode == 'serve' else None, 'port': port, 'health': health,
+                     'health_cmd': health_cmd, 'stop': stop, 'cwd': cwd, 'open': entry_open, 'log': log,
+                     'commit': record_run.git(root, 'rev-parse', '--short', 'HEAD'),
+                     'started_at': datetime.datetime.now().isoformat(timespec='seconds'), 't0': time.time()}
+            state['services'][name] = entry
             write_state(main, instance, state)
             started.append(name)
-            ok, detail = wait_healthy(svc, proc, url, int(svc.get('timeout', DEFAULT_TIMEOUT)))
-            items.append({'name': name, 'result': 'PASS' if ok else 'FAIL', 'detail': f'port {port}, {detail}'})
+            ok, detail = wait_ready(svc, proc, entry, env, int(svc.get('timeout', DEFAULT_TIMEOUT)))
+            items.append({'name': name, 'result': 'PASS' if ok else 'FAIL', 'detail': f'{where}{detail}'})
             if not ok:
                 failed, failed_log = name, log
                 print(f'--- last lines of {log} ---\n{tail(log)}', flush=True)
                 break
         if failed:  # leave nothing half-started by this call; services that were already up stay up
             for name in reversed(started):
-                stop_group(state['services'][name]['pid'])
+                stop_entry(state['services'][name], env_for(cfg, name, state, root, instance))
                 state['services'].pop(name, None)
         write_state(main, instance, state)
     for i in items:
         print(f'{i["result"]:4}  {i["name"]}  {i.get("detail", "")}')
     if not failed:
         for name, s in state['services'].items():
-            print(f'url   {name}: http://localhost:{s["port"]}/  (log {s["log"]})')
+            if s.get('open'):
+                print(f'open  {name}: {s["open"]}  (log {s["log"]})')
     verdict = 'FAIL' if failed else 'PASS'
-    summary = f'{failed} failed' if failed else f'{len(services)} service(s) healthy on instance {instance}'
+    summary = f'{failed} failed' if failed else f'{len(services)} service(s) ready on instance {instance}'
     try:
         path, _ = record_run.write_record(root, 'runtime', verdict, summary, args.task, items, log=failed_log,
                                           started_at=started_at)
@@ -466,9 +571,12 @@ def cmd_status(args, cfg, main, root, instance):
     state = read_state(main, instance)
     rows = []
     for name, s in state.get('services', {}).items():
-        ok, detail = probe(s['health']) if alive(s.get('pid')) else (False, 'process gone')
-        rows.append({'name': name, 'pid': s.get('pid'), 'port': s.get('port'), 'healthy': ok, 'detail': detail,
-                     'commit': s.get('commit'), 'log': s.get('log')})
+        if s.get('mode') == 'launch' or alive(s.get('pid')):
+            ok, detail = ready(s, env_for(cfg, name, state, root, instance))
+        else:
+            ok, detail = False, 'process gone'
+        rows.append({'name': name, 'mode': s.get('mode', 'serve'), 'pid': s.get('pid'), 'port': s.get('port'),
+                     'healthy': ok, 'detail': detail, 'open': s.get('open'), 'commit': s.get('commit'), 'log': s.get('log')})
     if args.json:
         print(json.dumps({'instance': instance, 'root': root, 'services': rows}, ensure_ascii=False, indent=2))
         return 0
@@ -476,8 +584,8 @@ def cmd_status(args, cfg, main, root, instance):
         print(f'instance {instance}: nothing started by the harness')
         return 0
     for r in rows:
-        print(f'{"UP" if r["healthy"] else "DOWN":4}  {r["name"]}  pid {r["pid"]}  port {r["port"]}  '
-              f'{r["detail"]}  commit {r["commit"]}')
+        print(f'{"UP" if r["healthy"] else "DOWN":4}  {r["name"]}  {r["mode"]}  pid {r["pid"] or "-"}  '
+              f'port {r["port"] or "-"}  {r["detail"]}  commit {r["commit"]}')
     return 0
 
 
@@ -491,14 +599,17 @@ def cmd_down(args, cfg, main, root, instance):
         busy = []
         for name in names:
             s = state['services'][name]
-            if alive(s.get('pid')):
-                print(f'stopping {name} (pid {s["pid"]}) ...', flush=True)
-                stop_group(s['pid'])
+            print(f'stopping {name}' + (f' (pid {s["pid"]})' if s.get('pid') else ' (stop command)' if s.get('stop') else '')
+                  + ' ...', flush=True)
+            warn = stop_entry(s, env_for(cfg, name, state, root, instance))
+            if warn:
+                busy.append(f'{name}: {warn}')
+            port = s.get('port')
             end = time.time() + PORT_FREE_WAIT
-            while port_in_use(s['port']) and time.time() < end:
+            while port and port_in_use(port) and time.time() < end:
                 time.sleep(0.5)
-            if port_in_use(s['port']):
-                busy.append(f'{name}: port {s["port"]} still in use by {listener(s["port"])}')
+            if port and port_in_use(port):
+                busy.append(f'{name}: port {port} still in use by {listener(port)}')
             state['services'].pop(name)
         write_state(main, instance, state)
     for b in busy:

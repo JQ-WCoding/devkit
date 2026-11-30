@@ -133,15 +133,15 @@ def test_port_taken():
         blocker.close()
 
 
-def test_env_file_and_java_home():
+def test_env_file():
     port = free_port()
     probe = os.path.join(tempfile.mkdtemp(), 'env.txt')
     repo = new_repo(None)
     with open(os.path.join(repo, 'local.env'), 'w') as f:
         f.write('# comment\nexport SECRET_TOKEN="s3cr3t"\nPLAIN=1\n')
-    svc = {'name': 'api', 'port': port, 'timeout': 20, 'env_file': 'local.env', 'java_home': '/opt/jdk-x',
+    svc = {'name': 'api', 'port': port, 'timeout': 20, 'env_file': 'local.env', 'path_prepend': ['/opt/tool-x/bin'],
            'cmd': [PY, '-c', 'import os,sys,http.server as h;open(sys.argv[1],"w").write(os.environ["SECRET_TOKEN"]+"|"'
-                   '+os.environ["JAVA_HOME"]+"|"+os.environ["PATH"].split(os.pathsep)[0]);'
+                   '+os.environ["PATH"].split(os.pathsep)[0]);'
                    'h.test(h.SimpleHTTPRequestHandler, port=int(sys.argv[2]), bind="127.0.0.1")', probe, '{port}'],
            'health': 'http://127.0.0.1:{port}/'}
     os.makedirs(os.path.join(repo, '.devkit'))
@@ -149,7 +149,7 @@ def test_env_file_and_java_home():
     code, out = harness(repo, 'up', '--task', 'T-4')
     seen = open(probe).read() if os.path.exists(probe) else ''
     rec = json.dumps(records(repo, 'T-4'))
-    check('env_file and java_home reach the child', code == 0 and seen == 's3cr3t|/opt/jdk-x|/opt/jdk-x/bin', out + seen)
+    check('env_file and path_prepend reach the child', code == 0 and seen == 's3cr3t|/opt/tool-x/bin', out + seen)
     check('env_file values stay out of output and records', 's3cr3t' not in out and 's3cr3t' not in rec, out + rec)
     harness(repo, 'down')
 
@@ -293,6 +293,112 @@ def test_worktree_env_file_and_repo_after_command():
     seen = open(probe).read() if os.path.exists(probe) else ''
     check('worktree env_file wins over the main checkout file', code == 0 and seen == 'worktree', out + seen)
     harness(wt, 'down')
+
+
+SLEEPER = [PY, '-c', 'import sys,time;print("booting",flush=True);time.sleep(1);print("app ready",flush=True);time.sleep(600)']
+
+
+def test_serve_without_port():
+    repo = new_repo({'services': [{'name': 'app', 'cmd': SLEEPER, 'health': 'log:app ready', 'timeout': 20}]})
+    code, out = harness(repo, 'up')
+    check('serve without a port: ready when the log matches', code == 0 and 'PASS  app' in out
+          and out.strip().endswith('RUNTIME: PASS'), out)
+    code, out = harness(repo, 'status')
+    check('status shows the portless service up', code == 0 and out.startswith('UP') and 'port -' in out, out)
+    code, out = harness(repo, 'down')
+    check('down stops the portless service', code == 0 and 'stopped 1' in out, out)
+
+
+def test_alive_default():
+    repo = new_repo({'services': [{'name': 'app', 'cmd': [PY, '-c', 'import time;time.sleep(600)']}]})
+    code, out = harness(repo, 'up')
+    check('no port and no health: alive for a few seconds is ready', code == 0 and 'alive' in out, out)
+    harness(repo, 'down')
+    repo = new_repo({'services': [{'name': 'app', 'cmd': [PY, '-c', 'raise SystemExit(4)']}]})
+    code, out = harness(repo, 'up')
+    check('no port and no health: a process that exits fails', code == 1 and 'exited with code 4' in out, out)
+
+
+def test_once_steps():
+    marker = os.path.join(tempfile.mkdtemp(), 'built')
+    repo = new_repo({'services': [
+        {'name': 'build', 'mode': 'once', 'cmd': [PY, '-c', 'import sys;open(sys.argv[1],"w").write("x")', marker]},
+        {'name': 'app', 'depends': ['build'], 'cmd': SLEEPER, 'health': 'log:app ready', 'timeout': 20}]})
+    code, out = harness(repo, 'up')
+    check('once step runs to completion before the app', code == 0 and os.path.exists(marker)
+          and out.index('PASS  build') < out.index('PASS  app'), out)
+    code, out = harness(repo, 'status')
+    check('once step is not tracked as running', 'build' not in out and 'app' in out, out)
+    harness(repo, 'down')
+    repo = new_repo({'services': [
+        {'name': 'build', 'mode': 'once', 'cmd': [PY, '-c', 'raise SystemExit(3)']},
+        {'name': 'app', 'depends': ['build'], 'cmd': SLEEPER}]})
+    code, out = harness(repo, 'up')
+    check('failed once step stops the chain', code == 1 and 'exited with code 3' in out and 'starting app' not in out, out)
+
+
+def test_launch_health_cmd_stop():
+    tmp = tempfile.mkdtemp()
+    pidfile = os.path.join(tmp, 'app.pid')
+    spawn = ('import subprocess,sys,time;p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(600)"],'
+             'start_new_session=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);open(sys.argv[1],"w").write(str(p.pid))')
+    is_up = 'import os,sys;os.kill(int(open(sys.argv[1]).read()),0)'
+    stop = 'import os,signal,sys;os.kill(int(open(sys.argv[1]).read()),signal.SIGTERM)'
+    repo = new_repo({'services': [{'name': 'desk', 'mode': 'launch', 'cmd': [PY, '-c', spawn, pidfile],
+                                   'health_cmd': [PY, '-c', is_up, pidfile], 'stop': [PY, '-c', stop, pidfile],
+                                   'open': 'Desk app window', 'timeout': 20}]})
+    code, out = harness(repo, 'up')
+    check('launch: the command hands off and health_cmd confirms it', code == 0 and 'PASS  desk' in out
+          and 'open  desk: Desk app window' in out, out)
+    code, out = harness(repo, 'status')
+    check('status checks a launched app with health_cmd', out.startswith('UP') and 'desk' in out, out)
+    pid = int(open(pidfile).read())
+    code, out = harness(repo, 'down')
+    import time as _t
+    _t.sleep(0.5)
+    try:
+        os.kill(pid, 0)
+        gone = False
+    except OSError:
+        gone = True
+    check('down runs the stop command for a launched app', code == 0 and gone, out)
+
+
+def test_launch_needs_health_and_warns_without_stop():
+    repo = new_repo({'services': [{'name': 'desk', 'mode': 'launch', 'cmd': [PY, '-c', 'pass']}]})
+    code, out = harness(repo, 'up')
+    check('launch without health or health_cmd is a config error', code != 0 and 'health' in out, out)
+    repo = new_repo({'services': [{'name': 'desk', 'mode': 'launch', 'cmd': [PY, '-c', 'pass'], 'health': 'alive:3'}]})
+    code, out = harness(repo, 'up')
+    check('launch with alive: health is a config error (the launched app is not our process)',
+          code != 0 and 'alive:' in out, out)
+    repo = new_repo({'services': [{'name': 'desk', 'mode': 'launch', 'cmd': [PY, '-c', 'pass'],
+                                   'health_cmd': [PY, '-c', 'pass']}]})
+    harness(repo, 'up')
+    code, out = harness(repo, 'down')
+    check('down without a stop command says to close the app by hand', 'no stop command' in out, out)
+
+
+def test_open_lines():
+    port = free_port()
+    svc = http_service('api', port)
+    svc['open'] = 'http://127.0.0.1:{port}/login'
+    repo = new_repo({'services': [svc]})
+    code, out = harness(repo, 'up')
+    check('open line shows the configured entry with placeholders filled',
+          code == 0 and f'open  api: http://127.0.0.1:{port}/login' in out, out)
+    harness(repo, 'down')
+    port = free_port()
+    repo = new_repo({'services': [http_service('api', port)]})
+    code, out = harness(repo, 'up')
+    check('without open, an http health URL is the entry', code == 0 and f'open  api: http://127.0.0.1:{port}/' in out, out)
+    harness(repo, 'down')
+
+
+def test_java_home_refused():
+    repo = new_repo({'java_home': '/opt/jdk', 'services': [{'name': 'app', 'cmd': SLEEPER}]})
+    code, out = harness(repo, 'status')
+    check('java_home is refused with how to move it', code != 0 and 'JAVA_HOME' in out and 'path_prepend' in out, out)
 
 
 if __name__ == '__main__':

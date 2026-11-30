@@ -85,6 +85,17 @@ def test_kind_verdict_items():
     check('a task id with a path separator is refused', code == 2 and 'task id' in err, err)
 
 
+def test_by_user():
+    r = repo()
+    code, _, err, rec = run(r, '--kind', 'runtime', '--verdict', 'PASS', '--summary', 'login flow tried by hand',
+                            '--by', 'user', '--items', '-', stdin='[{"name": "login button", "result": "PASS"}]')
+    check('--by user records who checked it', code == 0 and rec['by'] == 'user' and set(rec) == KEYS | {'by'}, (err, rec))
+    code, _, err, _ = run(r, '--line', 'CHECKS: PASS', '--by', 'user')
+    check('--by user with a CHECKS:/VERDICT: line is refused', code == 2 and '--by' in err, err)
+    code, _, err, _ = run(r, '--kind', 'checks', '--verdict', 'PASS', '--by', 'user')
+    check('--by user only on runtime or db records', code == 2 and '--by' in err, err)
+
+
 def main():
     for name, fn in sorted(globals().items()):
         if name.startswith('test_') and callable(fn):
