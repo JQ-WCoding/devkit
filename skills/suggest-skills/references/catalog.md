@@ -14,7 +14,7 @@ All use `model: inherit`, read-only tools, no file edits, `file:line`-centered r
 
 | Agent | Condition (evidence) | Blueprint |
 |---|---|---|
-| `db-analyst` | The fingerprint's "DB traces" shows dozens or more schema definitions (migrations, init scripts, DDL baselines, ORM entities, SQL mappers, procedures), and history often has tasks changing DB objects | `blueprints/db-analyst.md` |
+| `db-analyst` | The fingerprint's "DB traces" (SQL files, schema-like folders, URL schemes) and the files they point to show dozens or more schema definitions (migrations, init scripts, DDL baselines, ORM entities, SQL mappers, procedures), and history often has tasks changing DB objects | `blueprints/db-analyst.md` |
 | `knowledge-reader` | Business terminology or decision docs exist (wiki, notes folder, docs site, business docs under `docs/` — any tool), and tasks ask about business meaning | `blueprints/knowledge-reader.md` |
 | `<format>-analyst` (not `spec-analyst`: devkit has one for screen design documents) | Developing from another fixed-format input (plans, API or batch specs, report definitions) recurs, and the format fits neither `analysis-template` nor `devkit:develop-screen` | `blueprints/spec-analyst.md` |
 

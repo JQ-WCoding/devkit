@@ -29,7 +29,7 @@
       "Checks each worker's report and the actual git status/diff, shows them in a table, and asks for confirmation before committing",
       "Commits following devkit:commit's rule sources, stages files by name and adds no AI attribution unless the repo rules require it",
       "Records HEAD as the pre-merge point, merges with git merge --no-ff --no-edit, and on conflict runs git merge --abort and reports",
-      "Runs the integrated check over git diff --name-only <pre-merge point>..HEAD, with commands from docs/rules or discover.py listed in the confirmation",
+      "Runs the integrated check over git diff --name-only <pre-merge point>..HEAD, with commands from .devkit/checks.md or docs/rules, or check-runner candidates for the rest, listed in the confirmation",
       "Cleans up workers, worktrees and branches only after the integrated check and confirmation, and never deletes an unmerged branch"
     ]
   },

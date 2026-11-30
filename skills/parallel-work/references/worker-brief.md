@@ -28,7 +28,7 @@ You are a worker started by the central session. Do only this one task.
 - Chain helper commands with `&&` and write their output to a log file; check both the exit code and the log's tail. If a command ended within seconds or exited with 127, check whether the tool was found.
 - [worktree] If the worktree has no dependency folder (node_modules etc.), install dependencies before running checks.
 - Don't implement unclear choices that aren't in "Settled decisions"; report the options and their impact instead.
-- Run only the checks that fit what you changed: the repo's rules if any, otherwise lint/build/test from the manifests (package.json, build.gradle, pyproject.toml, …).
+- Run only the checks that fit what you changed: the commands in the brief, the repo's rules or the main repo's `.devkit/checks.md` if any; otherwise infer lint/build/test from the files that define builds, packages, tasks or CI, say in the report that they were inferred and from where.
 - If this brief has a "Fix" section, another worker already did this task: read its report, fix only the scope given there and report the same way.
 
 ## Report

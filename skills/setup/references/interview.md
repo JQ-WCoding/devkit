@@ -42,6 +42,7 @@ Show the values found in the fingerprint's "Runtime environment" and in README a
 - `Not checked` → write the value and a link to the source file, with "from config files · not verified by running or connecting" in the checked scope.
 
 - Runtime and build tool versions, local addresses and ports, run profiles
+- Check commands inferred per subproject (`kind · command · evidence · source`), asked as their own question; confirmed rows go to the local `.devkit/checks.md`, unconfirmed ones are left out
 - DB and external service access paths (VPN, tunnels, proxies)
 - Deploy flow and deploy addresses, whether a production environment exists
 
