@@ -29,7 +29,9 @@ Run the scripts (no need to read them). Put their output in the scratchpad.
 python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/setup/scripts/scan_repo.py" <repo root> --out <scratchpad>/fingerprint.json > <scratchpad>/fingerprint.md
 ```
 
-From `fingerprint.md` use only what this step needs: Layout (sub-projects), Runtime environment (versions, profiles, ports, proxies), CI, DB type, Existing rules and AI config, `.gitignore` and Tracked docs/ files count, Code style, Git (remote host, branches, Merge targets, commit convention, trailers). For environment facts not in the fingerprint, read config files, CI and scripts directly and record each file read in the "Evidence files" table of `decisions.md`.
+From `fingerprint.md` use only what this step needs: Layout (sub-projects), Runtime environment (versions, profiles, ports, proxies), CI, DB type, Existing rules and AI config, `.gitignore` and Tracked docs/ files count, Code style, Git (remote host, branches, Merge targets, commit convention, trailers). The fingerprint names no language, framework or tool: settle those by reading the build, package, task and config files its Layout shows, whatever the stack. For environment facts not in the fingerprint, read config files, CI and scripts directly and record each file read in the "Evidence files" table of `decisions.md`.
+
+Check commands: run `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/discover.py" <repo root> > <scratchpad>/checks-evidence.md` and infer lint / type / build / test per subproject as `${CLAUDE_PLUGIN_ROOT}/agents/check-runner.md` "Find the commands" step 2 describes (evidence and source per row; run nothing). They are confirmed in the environment check.
 
 If "Possible plaintext secrets" appears, report the locations only. Never print the values or copy them into docs.
 
@@ -46,12 +48,13 @@ Show everything at once and get approval. Create no files in the repo before app
 - Lines to add to `.gitignore` (or "no change" and why if all are present) and the fingerprint's Tracked docs/ files count. Run `git check-ignore -v <path>` for every planned path — if a file meant to be shared is ignored, add it to the allow list or rename it to match an existing allowed name
 - Whether repo-wide file checkers (nohttp, license headers, markdownlint, spell check, etc. — find them in CI and build config) also apply to the new docs, and if so, that the docs will follow those rules
 - Settings file: the ".claude/settings.json" section of [templates.md](references/templates.md) — `attribution` or `DEVKIT_AI_TRAILER` depending on the AI attribution answer. If the team-devkit answer is yes, `.claude/settings.json` (no install keys; each teammate installs devkit); if no, `.claude/settings.local.json`
+- `.devkit/checks.md` rows confirmed in the environment check (local, never in `docs/rules/`), in the format of `devkit:check` step 2
 - If the server-start answer is yes, the target is a git repo (the harness needs one) and `.devkit/runtime.json` does not exist: its services (`cwd`, `cmd`, `port`, `health`, `depends`) and preflight ports, each with its evidence file, in the format of [config.md](../run-app/references/config.md). Leave out a service whose command or port has no evidence and say so. Credentials go only in an `env_file` path, never in the config
 - In extend mode, what will be added to each existing file
 
 ## 2. Write
 
-Order: `docs/rules/` (README → common → git → environments → glossary (empty skeleton; never overwrite an existing one) → layer docs) → `docs/guide/` (if created) → `CLAUDE.md` → `.gitignore` → `.claude/settings.json` or `.claude/settings.local.json` → `.devkit/runtime.json` (if approved).
+Order: `docs/rules/` (README → common → git → environments → glossary (empty skeleton; never overwrite an existing one) → layer docs) → `docs/guide/` (if created) → `CLAUDE.md` → `.gitignore` → `.claude/settings.json` or `.claude/settings.local.json` → `.devkit/checks.md` (if any rows were confirmed) → `.devkit/runtime.json` (if approved).
 
 - Use [templates.md](references/templates.md) as the skeleton. Fill `{{…}}` slots from the fingerprint and answers; delete the whole row when there is no evidence.
 - Write environment values with their source (link to the config file) and add "as of" and "checked scope". Values the user confirmed get "user confirmed"; otherwise "from config files · not verified by running or connecting". Values with no evidence at all are `unverified`. For credentials, write only how they are delivered.

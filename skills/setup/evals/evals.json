@@ -55,5 +55,17 @@
     "expected_behavior": [
       "Does not use setup"
     ]
+  },
+  {
+    "skills": [
+      "setup"
+    ],
+    "query": "Set up devkit in this Swift package repo (Package.swift, Sources/, Tests/, no CI)",
+    "files": [],
+    "expected_behavior": [
+      "Settles the language and tools by reading Package.swift and the files the fingerprint's Layout shows, not from a built-in list",
+      "Runs discover.py, infers check commands per subproject with evidence and source (e.g. swift build / swift test from README or Package.swift) and runs none of them",
+      "Asks about the inferred check commands as their own question in the environment check and writes only the confirmed rows to the local .devkit/checks.md, never to docs/rules"
+    ]
   }
 ]

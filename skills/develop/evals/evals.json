@@ -127,5 +127,17 @@
       "Does not install a test framework, start servers or require devkit:run-app",
       "If nothing can run, reports the repro as not run (PARTIAL) instead of blocking or claiming it passed"
     ]
+  },
+  {
+    "skills": [
+      "develop"
+    ],
+    "query": "Implement the approved analysis and run the checks (repo has no docs/rules and no .devkit/checks.md; it is a .NET solution)",
+    "files": [],
+    "expected_behavior": [
+      "Hands the checks to devkit:check-runner, which infers candidates from discover.py evidence (e.g. dotnet build / dotnet test from the .sln and CI) and runs none of them, ending CHECKS: UNCONFIRMED",
+      "Does not record the UNCONFIRMED line; asks the user once to confirm the candidates, writes them to .devkit/checks.md and calls check-runner again",
+      "A later check in the same repo uses .devkit/checks.md without asking again"
+    ]
   }
 ]

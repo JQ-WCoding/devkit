@@ -11,9 +11,10 @@ Input from the caller: repo root, the changed paths or a base commit, optionally
 
 ## Find the commands
 
-1. If repo rules (`docs/rules/`, `CLAUDE.md`, project `.claude/skills/*check*`) list check commands, use them.
-2. Otherwise list candidates with `python3 -I <discover.py> <repo root>`. Use the path from the brief; if none was given, use `${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/discover.py`. If neither resolves, say so in the report instead of guessing commands.
-3. Without a kind in the brief, run lint and type checks for the subprojects the change touches; add a build when build config, dependencies or import paths changed; add tests when the changed code has tests.
+1. Confirmed commands: `<main repo>/.devkit/checks.md` (in a worktree, the main checkout: the parent of `git rev-parse --path-format=absolute --git-common-dir`), then check commands listed in repo rules (`docs/rules/`, `CLAUDE.md`, `AGENTS.md`, project `.claude/skills/*check*`).
+2. When a subproject the change touches has no confirmed command for a kind you need, infer candidates. Run `python3 -I <discover.py> <repo root>` (the path from the brief, else `${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/discover.py`): it lists evidence only, for any language. Open the files it points to that define builds, packages, tasks or CI, plus such files in the changed folders, and infer per subproject and kind one command with its evidence (`file:line`) and source: `ci` (CI runs it) · `docs` (a doc says to run it) · `definition` (a build, package or task file defines it) · `guess`. Never a command that starts a server, deploys, publishes, installs or autofixes.
+3. Inferred commands are not run. If any command you need is inferred, run nothing and report the candidates (Report, `UNCONFIRMED`); the caller confirms them with the user, records them and calls you again.
+4. Without a kind in the brief, run lint and type checks for the subprojects the change touches; add a build when build config, dependencies or import paths changed; add tests when the changed code has tests.
 
 ## Rules
 
@@ -26,10 +27,11 @@ Input from the caller: repo root, the changed paths or a base commit, optionally
 
 ## Report
 
-1. A table: `command · exit code · result`. Rows that did not run show `needs install` or `not run` with the reason.
+1. A table: `command · exit code · result`. Rows that did not run show `needs install` or `not run` with the reason. For `UNCONFIRMED`, instead a candidates table in the `.devkit/checks.md` row format: `subproject · kind · command · evidence · source`, with what you could not infer.
 2. Only the errors and warnings in the changed files, as `path:line message`. Give pre-existing ones in other files as a count.
 3. The last line, on its own with nothing after it:
    - `CHECKS: PASS` when every chosen command ran and exited 0.
    - `CHECKS: PASS (<k> not run)` when at least one command ran, every command that ran exited 0, and k chosen commands did not run.
    - `CHECKS: FAIL (<n> commands)` when n commands exited non-zero.
    - `CHECKS: FAIL (none run)` when no command ran.
+   - `CHECKS: UNCONFIRMED (<n> candidates)` when commands you need were only inferred; nothing ran. This is not a verdict and is not recorded.
