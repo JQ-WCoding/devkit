@@ -11,19 +11,27 @@ Pick and run only the checks that are needed. Skipping them never blocks work, c
 
 ## 1. Run through check-runner
 
-Hand the run to `devkit:check-runner`; it finds the commands (repo rules, else `discover.py`), picks the ones for the change and follows its own run rules. Pass:
+Hand the run to `devkit:check-runner`; it finds the commands (`.devkit/checks.md`, repo rules, else candidates inferred from `discover.py` evidence), picks the ones for the change and follows its own run rules. Pass:
 
 - repo root, and the changed paths: the argument paths, else `git status` and `git diff --name-only`
 - the kinds from the argument, if any
 - the absolute path of `${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/discover.py`, and the CI config path if there is one, to compare candidates against the checks CI actually runs
 
-If it finds no candidates, ask the user for the commands.
+## 2. Unconfirmed candidates
 
-## 2. Rows it did not run
+When it ends `CHECKS: UNCONFIRMED`, show its candidates table and ask once with AskUserQuestion: run them as listed (recommended), change some (the user gives the commands), or skip checks. Write the confirmed rows to `<main repo>/.devkit/checks.md` (keep existing rows; if `git check-ignore -q .devkit/x` fails, add `.devkit/` to `.git/info/exclude` and say so), then call `devkit:check-runner` again. With 0 candidates, ask the user for the commands and record them the same way.
+
+```markdown
+| Subproject | Kind | Command | Evidence | Confirmed |
+|---|---|---|---|---|
+| `.` | test | `swift test` | README.md:12 (docs) | 2026-11-30 user |
+```
+
+## 3. Rows it did not run
 
 For `needs install` and `not run` rows, ask the user once with the reason per row. Run only the approved ones yourself: a dependency install (lock files or installed modules may change), tests that need a DB or external service after confirming the target environment. Checks that need a running app use `devkit:run-app` when the repo has `.devkit/runtime.json`; otherwise the user starts it. Autofix (`--fix`, formatters) only after confirmation, and only on lines within the request. Do not stash, change the staging area or switch branches for a check.
 
-## 3. Results
+## 4. Results
 
 Report the commands run, exit codes, and only the errors related to the change (a count for pre-existing ones). Write checks that were not run as `not run`.
 

@@ -19,7 +19,7 @@ Ask about work policies code cannot decide and environment facts that need confi
 
 | Item | Question | Default | Affects |
 |---|---|---|---|
-| Server start | May Claude start and stop the API and web servers? | No, the developer starts them in the IDE. If yes: only through the devkit runtime harness (`devkit:run-app`, local `.devkit/runtime.json`); tunnels and VPNs stay with the developer | `common.md` running, verification skills, local `.devkit/runtime.json` |
+| App start | May Claude start and stop the app for hands-on checks (servers, desktop app, simulator or emulator, game build — whatever this repo runs)? | No, the developer starts it (IDE, editor, device). If yes: only through the devkit runtime harness (`devkit:run-app`, local `.devkit/runtime.json`); tunnels and VPNs stay with the developer | `common.md` running, verification skills, local `.devkit/runtime.json` |
 | DB writes | Who runs DB write SQL? | The developer. Claude only writes SQL and runs read-only queries | `common.md`, `db.md`, `db-analyst` tools |
 | Mandatory checks | Make lint and build checks mandatory for every task and commit? | No, pick them when needed | `common.md` verification |
 | Task tracking | Where are tasks and issues tracked, and what does an issue key look like? | Propose the key shape found in the fingerprint's commits and branches (`ABC-123`, `#45`); if none, "none" | `git.md` branch names, commit and PR linking rules |
@@ -42,6 +42,7 @@ Show the values found in the fingerprint's "Runtime environment" and in README a
 - `Not checked` → write the value and a link to the source file, with "from config files · not verified by running or connecting" in the checked scope.
 
 - Runtime and build tool versions, local addresses and ports, run profiles
+- Check commands inferred per subproject (`kind · command · evidence · source`), asked as their own question; confirmed rows go to the local `.devkit/checks.md`, unconfirmed ones are left out
 - DB and external service access paths (VPN, tunnels, proxies)
 - Deploy flow and deploy addresses, whether a production environment exists
 

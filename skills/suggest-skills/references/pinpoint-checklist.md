@@ -16,8 +16,8 @@ A candidate becomes a rule row only if all three hold.
 
 | Source | What | How to find (fingerprint section → check directly) | Rule shape |
 |---|---|---|---|
-| S1 mandatory shared modules | Shared communication, storage, code lookup or UI kit everyone must go through | Top of "Most-used internal modules" and "Call receivers" → search files that **don't** use the module and decide exception or violation | `Use X; no new direct Y` + `Existing exceptions: …` |
-| S2 contracts and naming | API path shape, paging input/output keys, response keys, field case, DB object prefixes and column suffixes, file placement | "Path shapes", "Java mappings", DDL/mapper file names, column name frequency | `Keep <pattern>`, naming table |
+| S1 mandatory shared modules | Shared communication, storage, code lookup or UI kit everyone must go through | Top of "Most-used internal modules" and its "Calls on them" → search files that **don't** use the module and decide exception or violation | `Use X; no new direct Y` + `Existing exceptions: …` |
+| S2 contracts and naming | API path shape, paging input/output keys, response keys, field case, DB object prefixes and column suffixes, file placement | "Path shapes", DDL/mapper file names, column name frequency | `Keep <pattern>`, naming table |
 | S3 incident-born gotchas | Why the same place broke repeatedly, counter-intuitive behavior, performance traps | "Fix commits" and "Fix hotspots" → read the commit diff and judge whether the cause can recur. "Warning comments" | `When <situation>, <method>; no <wrong method> (one-phrase reason)` |
 | S4 exemplar files | File to copy when building a new screen, API or query | Among files of the same kind, one that uses every shared module and has a fresh last change in `git log`. Hotspot leaders may be unstable, so check the diff | `The exemplar screen is [file](link)` |
 | S5 process and policy | Who starts servers, DB write approval, verification duty, branch and PR flow, sharing scope | Not knowable from code → interview. CI config, branch list and commit history only support the proposed default | Sentences in `common.md` and `git.md` |
