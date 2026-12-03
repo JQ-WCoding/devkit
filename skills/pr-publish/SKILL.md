@@ -25,7 +25,7 @@ git merge-base origin/<target> origin/<source>
 ## 2. Review
 
 - Read the full change list and diff at the pinned SHA, and read callers as of that SHA (`git show <sha>:<path>`). If local working files differ, do not treat them as PR code.
-- Focus on real failures, data errors and regressions, API and schema contracts, permissions, transactions, and whether secrets are included. Do not demand refactoring on taste or metrics alone.
+- Focus on real failures, data errors and regressions, API and schema contracts, permissions, transactions, and whether secrets are included. Do not demand refactoring on taste or metrics alone. List what was checked and found fine, one line per area.
 - For a large change, hand caller tracing to `devkit:code-reader` per group of files.
 - If checks are needed, suggest `devkit:check` (a user-invoked skill).
 

@@ -39,6 +39,8 @@ What happens today for this requirement, as `file:line` in the order entry point
 |---|---|---|---|
 | Screen · API · batch · DB · external integration · permission · config · docs | | add/modify/delete | |
 
+Safe because: the one fact this change's safety rests on, tagged `executed`/`observed`/`inference`; areas checked and found fine, one line each.
+
 ### Keep-as-is list
 Things that do not change but could break: other features using the same tables, APIs or components, side effects, pre-save validation, permission scope. Used for the regression check after implementation.
 

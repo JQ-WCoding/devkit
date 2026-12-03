@@ -80,7 +80,7 @@ Subagents return only this table (`confirmed` rows first, up to 15 rows).
 | db | Bulk saves use batch INSERT | S3 | a1b2c3d fix: upload timeout · row-by-row insert loop in the diff · ↑ small saves may loop; size is a judgment | guessed | doc |
 ```
 
-- `Level` is the highest level that would stop the mistake: `structure` (one owner, delete the old way) → `type` → `check` (lint, hook or CI whose error names the fix) → `test` → `doc` (judgment calls only). Below `structure`, end the evidence cell with `↑ <why no higher level works>`.
+- `Level` is the highest level that would stop the mistake: `structure` (one owner, delete the old way) → `type` → `check` (lint, hook or CI whose error names the fix) → `test` → `doc` (judgment calls only). Below `structure`, end the evidence cell with `↑ <why no higher level works>`. Pick the level assuming an agent sees only the files it opens and copies the nearest example.
 - `Confidence` is either `confirmed` (opened the evidence code or config and saw the behavior) or `guessed` (saw only frequency, names, comments or commit messages). If mixed, write `guessed` and say in the evidence cell what you looked at.
 - Raise exemplar file candidates as `S4` rows with one phrase in the evidence cell on why it is the exemplar.
 - Raise items needing an interview as `S5` rows, with the proposed default and its evidence in the evidence cell.
