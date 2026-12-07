@@ -122,15 +122,15 @@ devkit skills read `docs/rules/` directly. To change a rule for everyone, edit t
 
 ## Requirements
 
-**Python 3.8+.** Hooks, scans and checkers all run on Python. No other runtime (node, bash, PowerShell) is needed.
+**Python 3.8+.** Hooks, scans and checkers all run on Python. No other runtime is needed, except Git Bash on Windows to start the hooks.
 
 | OS | Install | Check |
 |---|---|---|
 | macOS | Included (otherwise `xcode-select --install` or `brew install python`) | `python3 --version` |
 | Linux | Distribution package (`apt install python3` etc.) | `python3 --version` |
-| Windows | Python install manager from python.org, or Python from the Microsoft Store | `python3 --version` in a new terminal |
+| Windows | Python from python.org or the Microsoft Store, plus Git Bash (Git for Windows) | `py --version` in a new terminal |
 
-Hooks run the command in the plugin option **Python command** (default `python3`). On Windows, `python3` is often the Microsoft Store stub in `WindowsApps` rather than a real Python, and the legacy python.org installer provides no `python3` at all; then the hooks fail. Set the option to `py` (the launcher in `C:\Windows\py.exe`) or the full path to `python.exe` (check with `where.exe python py`): `/plugin` > devkit > Configure options > Python command, then restart Claude Code. A hook that fails to start never blocks the session (`onFailure: continue`).
+Hooks run the command in the plugin option **Python command**, or `python3` when it is unset, through `sh` (Git Bash on Windows). On Windows, `python3` is often the Microsoft Store stub in `WindowsApps` rather than a real Python, and the legacy python.org installer provides no `python3` at all; then the hooks fail. Set the option to `py` (the launcher in `C:\Windows\py.exe`) or the full path to `python.exe` (check with `where.exe python py`): `/plugin` > devkit > Configure options > Python command, then restart Claude Code. A hook that fails to start never blocks the session (`onFailure: continue`).
 
 ## Install
 
@@ -180,7 +180,7 @@ Optional, by hand: `devkit:setup` does not write these keys, because teammates w
 
 ## Guard hook
 
-Rules that must hold every time, without exception, are enforced in code (deterministic) rather than prose (advisory). Prose keeps only the principles that need judgment, which cuts per-session tokens. The hook runs the Python command option (default `python3`) directly without a shell (exec form), so it behaves the same on macOS, Linux and Windows.
+Rules that must hold every time, without exception, are enforced in code (deterministic) rather than prose (advisory). Prose keeps only the principles that need judgment, which cuts per-session tokens. The hook runs the Python command option (`python3` when unset) through `sh` on macOS and Linux and Git Bash on Windows.
 
 | Decision | Commands (Bash and PowerShell tools) |
 |---|---|
