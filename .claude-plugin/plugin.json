@@ -7,6 +7,12 @@
   },
   "license": "MIT",
   "userConfig": {
+    "python": {
+      "type": "string",
+      "title": "Python command",
+      "description": "Python 3 that runs the devkit hooks: a command name or a full path to the executable. On Windows use py or the full path to python.exe, because python3 there is often the Microsoft Store stub",
+      "default": "python3"
+    },
     "guard": {
       "type": "boolean",
       "title": "Git guard",

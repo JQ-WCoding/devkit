@@ -1,7 +1,7 @@
 """devkit PreToolUse guard: enforces Git and run rules that must hold every time, in code instead of prose.
 
 Input: the PreToolUse JSON Claude Code sends on stdin (tool_name Bash|PowerShell, tool_input.command, cwd).
-hooks.json runs it with python3 directly (exec form, no shell), so it behaves the same on macOS, Linux and Windows.
+hooks.json runs it with the python plugin option (default python3) directly (exec form, no shell), so it behaves the same on macOS, Linux and Windows.
 Output: hookSpecificOutput (permissionDecision deny|ask) only when it intervenes; otherwise nothing (normal permission flow).
 Disable: the plugin option guard (/plugin > devkit > Configure options) or DEVKIT_GUARD=off. Allow AI attribution: DEVKIT_AI_TRAILER=allow.
 Under zsh (Bash tool, $SHELL ends in zsh) it also denies unquoted words zsh fails on: `====` and `--opt=*.glob`.
