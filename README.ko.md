@@ -122,7 +122,7 @@ devkit 스킬은 `docs/rules/`를 직접 읽는다. 규칙을 바꿀 때도 이 
 
 ## 요구 사항
 
-**Python 3.8+, `python3` 명령으로 실행 가능해야 한다.** 훅, 스캔, 점검기가 모두 Python으로 돈다. 다른 런타임(node, bash, PowerShell)은 필요 없다.
+**Python 3.8+.** 훅, 스캔, 점검기가 모두 Python으로 돈다. 다른 런타임(node, bash, PowerShell)은 필요 없다.
 
 | OS | 설치 | 확인 |
 |---|---|---|
@@ -130,7 +130,7 @@ devkit 스킬은 `docs/rules/`를 직접 읽는다. 규칙을 바꿀 때도 이 
 | Linux | 배포판 패키지 (`apt install python3` 등) | `python3 --version` |
 | Windows | python.org의 Python install manager, 또는 Microsoft Store의 Python | 새 터미널에서 `python3 --version` |
 
-python.org의 예전 Windows 설치 프로그램은 `python3` 명령을 제공하지 않는다. install manager로 다시 설치한다. `python3`를 실행했을 때 Microsoft Store가 열리면 아직 Python이 설치되지 않은 것이다.
+훅은 플러그인 옵션 **Python command**의 명령(기본 `python3`)으로 실행된다. Windows에서는 `python3`가 실제 Python이 아니라 `WindowsApps`의 Microsoft Store 스텁인 경우가 많고, python.org의 예전 설치 프로그램은 `python3`를 아예 만들지 않아 훅이 실패한다. 이때는 옵션을 `py`(`C:\Windows\py.exe` 런처) 또는 `python.exe` 전체 경로(`where.exe python py`로 확인)로 바꾼다: `/plugin` > devkit > Configure options > Python command, 그다음 Claude Code를 재시작한다. 훅이 시작되지 못해도 세션을 막지는 않는다 (`onFailure: continue`).
 
 ## 설치
 
@@ -180,7 +180,7 @@ zip 파일로 (GitHub 저장소에 접근할 수 없는 팀원):
 
 ## 가드 훅
 
-예외 없이 매번 지켜야 하는 규칙은 산문(권고)이 아니라 코드(결정적)로 강제한다. 산문에는 판단이 필요한 원칙만 남겨 세션당 토큰을 줄인다. 훅은 셸 없이 `python3`를 직접 실행하므로(exec 형식) macOS, Linux, Windows에서 똑같이 동작한다.
+예외 없이 매번 지켜야 하는 규칙은 산문(권고)이 아니라 코드(결정적)로 강제한다. 산문에는 판단이 필요한 원칙만 남겨 세션당 토큰을 줄인다. 훅은 셸 없이 Python command 옵션의 명령(기본 `python3`)을 직접 실행하므로(exec 형식) macOS, Linux, Windows에서 똑같이 동작한다.
 
 | 판정 | 명령 (Bash·PowerShell 도구) |
 |---|---|

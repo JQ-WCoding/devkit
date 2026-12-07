@@ -1,12 +1,18 @@
 {
   "name": "devkit",
-  "version": "0.18.2",
+  "version": "0.18.3",
   "description": "Team dev kit that sets up the same workflow in any repo and business domain: analyze, implement, verify, commit, push, PR/MR, plus rule setup and project-specific skill suggestions",
   "author": {
     "name": "JunQ"
   },
   "license": "MIT",
   "userConfig": {
+    "python": {
+      "type": "string",
+      "title": "Python command",
+      "description": "Python 3 that runs the devkit hooks: a command name or a full path to the executable. On Windows use py or the full path to python.exe, because python3 there is often the Microsoft Store stub",
+      "default": "python3"
+    },
     "guard": {
       "type": "boolean",
       "title": "Git guard",
