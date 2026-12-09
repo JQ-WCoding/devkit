@@ -11,7 +11,7 @@
 | 단계 | 이름 | 하는 일 |
 |---|---|---|
 | 상시 | 세션 훅 `using-devkit` | 세션 시작·재개·clear·압축 시점에 판단 원칙(8줄)을 주입한다. 저장소의 `CLAUDE.md`와 `docs/rules/`가 우선한다 |
-| 상시 | 언어 훅 `hooks/user_prompt.py` | 요청마다 한 줄을 붙여, 진행 메시지·질문·최종 답변을 그 요청의 언어(어떤 언어든)로 쓰게 한다. 끄기: `/plugin` > devkit > Configure options > Language reminder, 또는 settings `env`에 `DEVKIT_LANG_HOOK=off` |
+| 상시 | 언어 훅 `hooks/user_prompt.py` | 요청마다 한 줄을 붙여, 진행 메시지·질문·최종 답변을 그 요청의 언어(어떤 언어든)로 쓰게 한다. 끄기: `/plugin` > devkit > Configure options > Language reminder, 또는 settings `env`에 `DEVKIT_LANG_HOOK=off`. 모든 세션에서 응답 언어를 고정하려면 개인 `~/.claude/settings.json`에 `"language": "korean"`을 넣는다. 개인 설정이므로 저장소 settings에는 넣지 않는다 |
 | 상시 | 가드 훅 `hooks/guard.py` | 셸 명령 실행 직전에 Git·서버 기동 규칙을 코드로 강제한다 ("가드 훅" 참고) |
 | 분석 | `/devkit:analyze` | 어떤 출처의 요구사항·이슈·버그든 읽고, 현재 코드 추적 → 차이 → 영향 → 공통 위험 점검 → 구현 계획을 분석 문서로 정리한 뒤 승인을 받고 승인본을 고정한다. 요청하면 교차 검증 모드로 의도 출처와 현재 상태를 서로 다른 분석가가 읽고, 코드만 근거인 항목이 규칙이 되지 않게 스크립트로 비교한 뒤 불일치만 묻는다 |
 | 구현 | `/devkit:develop` | 승인된 계획 구현, DB 변경과 롤백 SQL(`00_check` → `01_change` → `99_rollback`, 실행은 사람이), 검증과 회귀 점검(실행 가능한 전제는 보고 전에 실행하고, 거짓이면 analyze로 되돌린다. `keep`/`repro` 행은 첫 수정 전에 변경 전 코드에서 `skills/check/scripts/baseline.py`로 기록하고 수정 후 비교하며, 수정 전에 이미 통과하는 repro는 analyze로 되돌린다), 요구사항별 보고 |
