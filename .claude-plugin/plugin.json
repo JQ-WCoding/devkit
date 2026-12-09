@@ -18,12 +18,6 @@
       "title": "Git guard",
       "description": "Block or confirm forbidden Git commands, AI attribution and server starts before shell commands run (per-repo allow list: .devkit/guard.json)",
       "default": true
-    },
-    "lang_hook": {
-      "type": "boolean",
-      "title": "Language reminder",
-      "description": "Remind Claude on every prompt to write all messages in the language the user writes in",
-      "default": true
     }
   }
 }

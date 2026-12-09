@@ -4,14 +4,13 @@ English | [한국어](README.ko.md)
 
 A Claude Code team dev kit that sets up the same development workflow in any repository and any business domain. It ships no project rules up front and depends on no task tracker (Jira, Notion, Obsidian, GitHub Issues …). It contains the **workflow** (analyze → implement → verify → commit → push → PR/MR), **working principles** (minimal scope, claim only what was checked, optional verification, human approval points), and **tools that grow evidence-based rules and skills for each repository**.
 
-Skills and docs are written in English; Claude answers in the language of each request (Korean in, Korean out; English in, English out), a rule the session hook injects and the language hook repeats on every prompt, and `devkit:setup` writes repository docs in the language chosen in its interview.
+Skills and docs are written in English; Claude answers in the language of each request (Korean in, Korean out; English in, English out), a rule the session hook injects (to pin one reply language, add `"language": "korean"` or your language to your own `~/.claude/settings.json`, not to repo settings), and `devkit:setup` writes repository docs in the language chosen in its interview.
 
 ## What's inside
 
 | Stage | Name | What it does |
 |---|---|---|
 | Always | Session hook `using-devkit` | Injects the judgment principles (8 lines) at session start, resume, clear and compaction. A repo's `CLAUDE.md` and `docs/rules/` take precedence |
-| Always | Language hook `hooks/user_prompt.py` | Adds one line to every prompt: write progress updates, questions and the final answer in that prompt's language, whatever it is. Turn off: `/plugin` > devkit > Configure options > Language reminder, or `DEVKIT_LANG_HOOK=off` in the settings `env`. To pin your reply language in every session, add `"language": "korean"` (or your language) to your own `~/.claude/settings.json`; it is a personal setting, so keep it out of the repo's settings |
 | Always | Guard hook `hooks/guard.py` | Enforces Git and server-start rules in code right before shell commands run (see "Guard hook") |
 | Analyze | `/devkit:analyze` | Reads a requirement, issue or bug from any source; traces current code → gap → impact → common risk check → implementation plan in an analysis doc; asks for approval and freezes the approved copy. On request, a cross-check mode has separate analysts read intent sources and current state, compares them with a script that keeps code-only findings from becoming rules, and asks only the disagreements |
 | Implement | `/devkit:develop` | Implements the approved plan, DB change and rollback SQL (`00_check` → `01_change` → `99_rollback`, run by a person), verification and regression check (executable premises run before the report; a false one goes back to analyze; `keep`/`repro` rows are captured on pre-change code before the first edit with `skills/check/scripts/baseline.py` and compared after, and a repro that already passes goes back to analyze), per-requirement report |
