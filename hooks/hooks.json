@@ -1,18 +1,11 @@
 {
-  "description": "Injects the devkit judgment principles at session start, reminds Claude on each prompt to answer in the prompt's language, and enforces Git and server-start rules in code before shell commands. Requires Python 3: the python plugin option, python3 when unset (on Windows set py or the full path to python.exe; runs in Git Bash)",
+  "description": "Injects the devkit judgment principles at session start and enforces Git and server-start rules in code before shell commands. Requires Python 3: the python plugin option, python3 when unset (on Windows set py or the full path to python.exe; runs in Git Bash)",
   "hooks": {
     "SessionStart": [
       {
         "matcher": "startup|resume|clear|compact",
         "hooks": [
           { "type": "command", "shell": "bash", "command": "\"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py\"", "timeout": 10, "onFailure": "continue" }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          { "type": "command", "shell": "bash", "command": "\"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/user_prompt.py\"", "timeout": 10, "onFailure": "continue" }
         ]
       }
     ],
