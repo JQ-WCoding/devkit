@@ -46,7 +46,8 @@ def test_line_forms():
             ('CHECKS: FAIL (3 commands)', 'checks', 'FAIL', '3 commands'), ('CHECKS: FAIL (none run)', 'checks', 'FAIL', 'none run'),
             ('VERDICT: PASS', 'verifier', 'PASS', ''), ('VERDICT: PASS (1 not run)', 'verifier', 'PARTIAL', '1 not run'),
             ('VERDICT: FAIL (2 items)', 'verifier', 'FAIL', '2 items'), ('VERDICT: PASS (2 items)', 'verifier', 'PASS', '2 items')]:
-        code, _, err, rec = run(r, '--task', 'T-1', '--line', line)
+        rows = '[{"name": "x", "result": "not run"}]' if verdict != 'PASS' and summary != 'none run' else None
+        code, _, err, rec = run(r, '--task', 'T-1', '--line', line, *(['--items', '-'] if rows else []), stdin=rows)
         check(f'{line!r} -> {kind} {verdict}', code == 0 and rec and rec['kind'] == kind and rec['verdict'] == verdict
               and rec['summary'] == summary and f'verdict: {verdict}' in err and set(rec) == KEYS, (code, err, rec))
 
@@ -56,6 +57,28 @@ def test_refused_lines():
     for line in ('CHECKS: PASS (2 items)', 'CHECKS: PASS (oops)', 'garbage'):
         code, out, err, _ = run(r, '--line', line)
         check(f'{line!r} refused with exit 2 and nothing written', code == 2 and not out and 'record_run:' in err, err)
+
+
+def test_non_pass_lines_need_rows():
+    r = repo()
+    for line in ('CHECKS: PASS (1 not run)', 'VERDICT: PASS (3 not run)', 'VERDICT: FAIL (2 items)', 'CHECKS: FAIL (1 commands)'):
+        code, out, err, _ = run(r, '--task', 'T-1', '--line', line)
+        check(f'{line!r} without rows refused, nothing written', code == 2 and not out and '--items' in err, err)
+    code, _, err, _ = run(r, '--task', 'T-1', '--line', 'VERDICT: PASS (1 not run)', '--items', '-',
+                          stdin='[{"name": "R1", "result": "met"}]')
+    check('rows that all passed do not name what is left', code == 2, err)
+    code, _, err, rec = run(r, '--task', 'T-1', '--line', 'VERDICT: PASS (2 not run)', '--items', '-',
+                            stdin='[{"name": "R9", "result": "not run", "detail": "no forged request"}, {"name": "R10", "result": "not run"}]')
+    check('rows are kept on the record', code == 0 and [i['name'] for i in rec['items']] == ['R9', 'R10']
+          and rec['verdict'] == 'PARTIAL', (err, rec))
+    code, _, err, rec = run(r, '--task', 'T-1', '--line', 'CHECKS: FAIL (none run)')
+    check('CHECKS: FAIL (none run) has no rows to give', code == 0 and rec['verdict'] == 'FAIL', err)
+
+
+def test_up_kind():
+    r = repo()
+    code, _, err, rec = run(r, '--kind', 'up', '--verdict', 'PASS', '--summary', '2 service(s) ready')
+    check('kind up (run-app start) is accepted', code == 0 and rec['kind'] == 'up', err)
 
 
 def test_record_location_and_keys():

@@ -67,7 +67,9 @@ flowchart LR
 4. 서로 독립된 요청 여러 개를 한 번에: `/devkit:parallel-work <번호 붙인 요청들>` → 열린 질문이 있으면 작업 분할 승인 → 작업자 병렬 실행 → 커밋·병합·통합 점검 확인.
 5. 가끔: `/devkit:suggest-skills` → 이 저장소의 규칙 행·스킬·에이전트 후보를 근거와 함께 받고, 고른 것만 만든다. Claude가 먼저 제안하지 않으니 자주 반복된다고 느낄 때 직접 실행한다. 자꾸 교정하게 되는 프로젝트 스킬은 `/devkit:improve-skill <name>`으로 고친다.
 
-분석 문서, 고정된 승인본 `analysis.approved.md`, 교차 검증 실행(`cross-check/`), 작업 SQL은 `<repo>/.devkit/work/<작업 ID>/`에 둔다 (Git 제외). 실행 기록(`check-runner`, `verifier`, 런타임·DB·baseline 판정)은 그 아래 `runs/`에 JSON으로 남는다. `skills/check/scripts/record_run.py`가 쓰며(스키마 `devkit.run/1`), 작업 ID가 없으면 `.devkit/runs/`에 둔다. 보고에는 이 스크립트가 출력하는 판정 단어(`PASS`, `FAIL`, `PARTIAL`)를 그대로 쓴다.
+분석 문서, 고정된 승인본 `analysis.approved.md`, 교차 검증 실행(`cross-check/`), 작업 SQL은 `<repo>/.devkit/work/<작업 ID>/`에 둔다 (Git 제외). 실행 기록(`check-runner`, `verifier`, 런타임·DB·baseline 판정)은 그 아래 `runs/`에 JSON으로 남는다. `skills/check/scripts/record_run.py`가 쓰며(스키마 `devkit.run/1`), 작업 ID가 없으면 `.devkit/runs/`에 둔다. 보고에는 이 스크립트가 출력하는 판정 단어(`PASS`, `FAIL`, `PARTIAL`)를 그대로 쓴다. PARTIAL·FAIL인 점검·검증 기록에는 남은 항목이 함께 적힌다. `run-app up`은 `up` 기록(기동만 함, 확인 아님)을 남기고, 앱을 직접 눌러 본 확인은 Claude가 했든 사용자가 했든 `runtime` 기록이다.
+
+작업이 어디까지 왔는지는 규칙 하나 `skills/check/scripts/task_status.py`(사례는 `task_status_cases.json`, kitdeck도 같은 파일을 읽는다)로 정한다: 분석 → 승인 → 점검 → 동작 확인 → 검증 → **완료**. 완료는 마지막 verifier가 PASS 또는 PASS (k not run)이고, 그 뒤에 새 기록이 없으며, 최신 점검과 동작 확인이 FAIL이 아닐 때다. 사용자 확인은 표시일 뿐 필수 단계가 아니고, 중간까지만 진행한 작업은 도달한 단계로 보일 뿐 멈춘 것으로 보이지 않는다. `devkit:develop`은 verifier를 마지막에 돌리고 보고를 `STATUS:` 줄로 끝낸다.
 
 ## 저장소 설정
 
@@ -191,7 +193,7 @@ zip 파일로 (GitHub 저장소에 접근할 수 없는 팀원):
 - AI 표기를 허용하는 저장소: settings `env`에 `DEVKIT_AI_TRAILER=allow`.
 - 표기 자체를 쓰지 않게 하는 설정(`"attribution": {"commit": "", "pr": ""}`)은 `devkit:setup`이 인터뷰 답에 따라 쓴다.
 - 가드 오류는 작업을 막지 않는다 (`onFailure: continue`). 애매한 명령은 통과시킨다 (오탐보다 미탐).
-- 테스트: `python3 -I hooks/guard_test.py`; 하네스·실행 기록: `python3 -I skills/run-app/scripts/runtime_test.py`; 설계서 분리: `python3 -I skills/develop-screen/scripts/extract_deck_test.py`; 교차 검증: `python3 -I skills/analyze/scripts/cross_check_test.py`
+- 테스트: `python3 -I hooks/guard_test.py`; 하네스·실행 기록: `python3 -I skills/run-app/scripts/runtime_test.py`, `python3 -I skills/check/scripts/record_run_test.py`, `python3 -I skills/check/scripts/task_status_test.py`; 설계서 분리: `python3 -I skills/develop-screen/scripts/extract_deck_test.py`; 교차 검증: `python3 -I skills/analyze/scripts/cross_check_test.py`
 
 ## 원칙 변경과 스킬 추가
 

@@ -13,7 +13,7 @@ Input from the caller: the doc path (the frozen `analysis.approved.md` when it e
 1. Read the doc. List every numbered requirement item (in a screen spec: the Features rows in scope), every keep-as-is item and every row of its "Executable premises" table, if any.
 2. Read the diff with `git diff <base>` (this includes the working tree) and `git status` for untracked files. Take the base from the brief, else from the doc's header; with neither, use `git diff HEAD` and say that earlier commits were not covered.
 3. For each item, read the code path the item touches, not just the diff hunk, and answer `met`, `not met` or `cannot tell`.
-4. For each executable premise, find a run record (`runs/*.json`) that executed it: `met` or `not met` from its result, otherwise `not run`. Reading the code never settles a premise. A `keep` row is met by a `before` capture on pre-change code plus `after` `same`; a `repro` row by `before` `red` plus `after` `green`; a missing phase is `not run`. `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/baseline.py" verify --repo <repo> --task <ID>` lists them with paths edited before capture.
+4. For each executable premise, find a run record (`runs/*.json`) that executed it (an `up` record, or a `runtime` record with `started_at` set, only says the app started; it settles nothing): `met` or `not met` from its result, otherwise `not run`. Reading the code never settles a premise. A `keep` row is met by a `before` capture on pre-change code plus `after` `same`; a `repro` row by `before` `red` plus `after` `green`; a missing phase is `not run`. `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/baseline.py" verify --repo <repo> --task <ID>` lists them with paths edited before capture.
 
 ## Rules
 
@@ -27,7 +27,8 @@ Input from the caller: the doc path (the frozen `analysis.approved.md` when it e
 
 1. One table: `item · verdict · provenance · evidence (file:line or record) · note`, requirement items first, then keep-as-is items, then executable premises.
 2. The check status from the `check-runner` result, or `checks not run`.
-3. The last line, on its own with nothing after it:
+3. Unless the verdict is a plain `VERDICT: PASS`, a fenced `json` block right before the last line listing every row that is not `met`: `[{"name": "<item ID and short text>", "result": "not met|not run|cannot tell", "detail": "<what would settle it>"}]`. The caller records it as is.
+4. The last line, on its own with nothing after it:
    - `VERDICT: PASS` when every item and premise is `met`.
    - `VERDICT: PASS (<k> not run)` when every item is `met` and k premises are `not run` (recorded as PARTIAL).
    - `VERDICT: FAIL (<n> items)` otherwise, where n counts `not met` and `cannot tell` items and premises.

@@ -67,7 +67,9 @@ flowchart LR
 4. Several independent requests at once: `/devkit:parallel-work <numbered requests>` → approve the task split when it has open points → workers run in parallel → confirm commit, merge and the integrated check.
 5. Occasionally: `/devkit:suggest-skills` → get evidence-backed candidates for this repo's rule rows, skills and agents, and build only the chosen ones. Claude does not suggest it on its own; run it when you think something repeats often. To fix a project skill you keep correcting, run `/devkit:improve-skill <name>`.
 
-Analysis docs, the frozen `analysis.approved.md`, cross-check runs (`cross-check/`) and work SQL live in `<repo>/.devkit/work/<task ID>/` (excluded from Git). Run records (`check-runner`, `verifier`, runtime, DB and baseline verdicts) are JSON files in its `runs/` folder, written by `skills/check/scripts/record_run.py` (schema `devkit.run/1`; `.devkit/runs/` without a task). It prints the verdict word (`PASS`, `FAIL`, `PARTIAL`) that reports quote.
+Analysis docs, the frozen `analysis.approved.md`, cross-check runs (`cross-check/`) and work SQL live in `<repo>/.devkit/work/<task ID>/` (excluded from Git). Run records (`check-runner`, `verifier`, runtime, DB and baseline verdicts) are JSON files in its `runs/` folder, written by `skills/check/scripts/record_run.py` (schema `devkit.run/1`; `.devkit/runs/` without a task). It prints the verdict word (`PASS`, `FAIL`, `PARTIAL`) that reports quote. A PARTIAL or FAIL check or verifier record names the rows left. `run-app up` writes an `up` record (started, not checked); a hands-on check of the app, by Claude or the user, is a `runtime` record.
+
+How far a task got comes from one rule, `skills/check/scripts/task_status.py` (cases in `task_status_cases.json`, which kitdeck reads too): analyzing → approved → checked → tried (hands-on) → verified → **done** when the newest verifier is PASS or PASS (k not run), nothing was recorded after it and the newest checks and hands-on records are not FAIL. A check by the user is a mark, not a required step; a task that stops early simply shows the stage it reached. `devkit:develop` runs the verifier last and ends its report with the `STATUS:` line.
 
 ## Setting up a repository
 
@@ -191,7 +193,7 @@ Rules that must hold every time, without exception, are enforced in code (determ
 - Repos that want AI attribution: `DEVKIT_AI_TRAILER=allow` in the settings `env`.
 - The setting that stops attribution from being written at all (`"attribution": {"commit": "", "pr": ""}`) is written by `devkit:setup` according to the interview answer.
 - A guard error never blocks work (`onFailure: continue`). Ambiguous commands pass (missed detection over false positives).
-- Tests: `python3 -I hooks/guard_test.py`; harness and run records: `python3 -I skills/run-app/scripts/runtime_test.py`; design document split: `python3 -I skills/develop-screen/scripts/extract_deck_test.py`; cross-check: `python3 -I skills/analyze/scripts/cross_check_test.py`
+- Tests: `python3 -I hooks/guard_test.py`; harness and run records: `python3 -I skills/run-app/scripts/runtime_test.py`, `python3 -I skills/check/scripts/record_run_test.py`, `python3 -I skills/check/scripts/task_status_test.py`; design document split: `python3 -I skills/develop-screen/scripts/extract_deck_test.py`; cross-check: `python3 -I skills/analyze/scripts/cross_check_test.py`
 
 ## Changing principles or adding skills
 
