@@ -13,4 +13,9 @@ try:
         body = re.sub(r'\A---\n.*?\n---\n', '', f.read().replace('\r\n', '\n'), flags=re.S).strip().replace('${CLAUDE_PLUGIN_ROOT}', ROOT)
 except OSError:
     sys.exit(0)
+lang = (os.environ.get('CLAUDE_PLUGIN_OPTION_DOCS_LANGUAGE') or '').strip()
+if lang and len(lang) <= 40 and re.fullmatch(r'[\w \-()/.]+', lang):
+    body += ('\n- Work document language (devkit option): write analysis docs, decision logs, run record summaries and '
+             f'rows, and the json rows blocks in {lang}, unless the repo rules set a language. Keep the template headings, '
+             'item IDs, paths, commands, verdict words (PASS, FAIL, PARTIAL) and STATUS lines as they are.')
 print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': body}}))

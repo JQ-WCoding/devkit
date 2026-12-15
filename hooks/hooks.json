@@ -1,11 +1,17 @@
 {
-  "description": "Injects the devkit judgment principles at session start and enforces Git and server-start rules in code before shell commands. Requires Python 3: the python plugin option, python3 when unset (on Windows set py or the full path to python.exe; runs in Git Bash)",
+  "description": "Injects the devkit judgment principles at session start, enforces Git and server-start rules in code before shell commands, and inside a kitdeck terminal only (KITDECK_SESSION set) writes which skill or agent the session is running for kitdeck to show. Requires Python 3: the python plugin option, python3 when unset (on Windows set py or the full path to python.exe; runs in Git Bash)",
   "hooks": {
     "SessionStart": [
       {
         "matcher": "startup|resume|clear|compact",
         "hooks": [
-          { "type": "command", "shell": "bash", "command": "\"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py\"", "timeout": 10, "onFailure": "continue" }
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "\"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.py\"",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
         ]
       }
     ],
@@ -13,7 +19,91 @@
       {
         "matcher": "Bash|PowerShell",
         "hooks": [
-          { "type": "command", "shell": "bash", "command": "\"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"", "timeout": 10, "onFailure": "continue" }
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "\"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
+        "matcher": "Skill|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "timeout": 5,
+            "onFailure": "continue"
+          }
         ]
       }
     ]
