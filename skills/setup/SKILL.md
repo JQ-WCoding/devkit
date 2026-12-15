@@ -39,6 +39,8 @@ If "Possible plaintext secrets" appears, report the locations only. Never print 
 
 Ask with AskUserQuestion only the [interview.md](references/interview.md) items the fingerprint did not settle. For environment values, show what the fingerprint found and ask only whether it is right. Record answers in `<scratchpad>/decisions.md`.
 
+Read the user's own work document language option (the language devkit writes analysis docs and run records in) with `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/setup/scripts/plugin_option.py" get docs_language` (empty means English).
+
 ## 🛑 B. Setup plan approval
 
 Show everything at once and get approval. Create no files in the repo before approval.
@@ -51,6 +53,7 @@ Show everything at once and get approval. Create no files in the repo before app
 - `.devkit/checks.md` rows confirmed in the environment check (local, never in `docs/rules/`), in the format of `devkit:check` step 2
 - If the app-start answer is yes, the target is a git repo (the harness needs one) and `.devkit/runtime.json` does not exist: its steps (`mode`, `cwd`, `cmd`, `port` when it has one, `health` or `health_cmd`, `stop`, `open`, `depends`) and preflight ports, each with its evidence file, in the format of [config.md](../run-app/references/config.md). Leave out a step whose command has no evidence and say so. Credentials go only in an `env_file` path, never in the config
 - In extend mode, what will be added to each existing file
+- Work document language option: when the document language answer differs from the current option, `<current or empty> → <answer>` (English means empty). It is the user's own setting for every repo, not a repo file; say so
 
 ## 2. Write
 
@@ -59,6 +62,7 @@ Order: `docs/rules/` (README → common → git → environments → glossary (e
 - Use [templates.md](references/templates.md) as the skeleton. Fill `{{…}}` slots from the fingerprint and answers; delete the whole row when there is no evidence.
 - Write environment values with their source (link to the config file) and add "as of" and "checked scope". Values the user confirmed get "user confirmed"; otherwise "from config files · not verified by running or connecting". Values with no evidence at all are `unverified`. For credentials, write only how they are delivered.
 - Only add to existing files with Edit, preserving line endings (CRLF/LF).
+- If the plan changes the work document language option, run `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/setup/scripts/plugin_option.py" set docs_language "<language or empty>"`. If it fails, tell the user to set it in `/plugin` > devkit > Configure options > Work document language.
 - Do not commit. If asked, use `devkit:commit`.
 
 ## 3. Check
@@ -76,4 +80,4 @@ It checks `CLAUDE.md`, `docs/rules`, `docs/guide`, `.claude/agents` and `.claude
 
 ## 4. Report
 
-Report files created or changed, interview decisions, check results and remaining WARNs, `.gitignore` changes, `unverified` environment values, and `.devkit/runtime.json` as not verified by running until the first `devkit:run-app up`. Then suggest `devkit:suggest-skills` in one line as the next step (pinpoint rules, skills and agents for this repo).
+Report files created or changed, interview decisions, the work document language option change (applies after Claude Code restarts), check results and remaining WARNs, `.gitignore` changes, `unverified` environment values, and `.devkit/runtime.json` as not verified by running until the first `devkit:run-app up`. Then suggest `devkit:suggest-skills` in one line as the next step (pinpoint rules, skills and agents for this repo).
