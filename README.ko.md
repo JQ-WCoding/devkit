@@ -133,7 +133,7 @@ devkit 스킬은 `docs/rules/`를 직접 읽는다. 규칙을 바꿀 때도 이 
 
 훅은 플러그인 옵션 **Python command**의 명령(비어 있으면 `python3`)을 `sh`(Windows는 Git Bash)로 실행한다. Windows에서는 `python3`가 실제 Python이 아니라 `WindowsApps`의 Microsoft Store 스텁인 경우가 많고, python.org의 예전 설치 프로그램은 `python3`를 아예 만들지 않아 훅이 실패한다. 이때는 옵션을 `py`(`C:\Windows\py.exe` 런처) 또는 `python.exe` 전체 경로(`where.exe python py`로 확인)로 바꾼다: `/plugin` > devkit > Configure options > Python command, 그다음 Claude Code를 재시작한다. 훅이 시작되지 못해도 세션을 막지는 않는다 (`onFailure: continue`).
 
-**작업 문서 언어.** devkit은 분석 문서, 결정 기록, 실행 기록 문구를 영어로 쓴다. 다른 언어로 받으려면 `/plugin` > devkit > Configure options > Work document language를 설정하고(예: `한국어`) Claude Code를 재시작한다. 저장소 규칙이 언어를 정하면 그쪽이 우선한다. 템플릿 제목, ID, 판정 단어, `STATUS:` 줄은 그대로 두므로 kitdeck 같은 도구는 똑같이 동작한다.
+**작업 문서 언어.** devkit은 분석 문서, 결정 기록, 실행 기록 문구를 영어로 쓴다. `/devkit:setup` 인터뷰에서 고른 문서 언어로 이 설정을 맞춰 준다. 직접 바꾸려면 `/plugin` > devkit > Configure options > Work document language를 설정하고(예: `한국어`) Claude Code를 재시작한다. 저장소 규칙이 언어를 정하면 그쪽이 우선한다. 템플릿 제목, ID, 판정 단어, `STATUS:` 줄은 그대로 두므로 kitdeck 같은 도구는 똑같이 동작한다.
 
 **kitdeck.** [kitdeck](https://github.com/JQ-WCoding/kitdeck) 터미널 안에서만(`KITDECK_SESSION` 설정됨) 훅이 세션이 실행 중인 devkit 스킬·에이전트나 사용자 입력 대기 여부를 상태 파일에 적고, kitdeck이 세션별로 보여 준다. kitdeck 밖에서는 아무 일도 하지 않는다.
 
@@ -197,7 +197,7 @@ zip 파일로 (GitHub 저장소에 접근할 수 없는 팀원):
 - AI 표기를 허용하는 저장소: settings `env`에 `DEVKIT_AI_TRAILER=allow`.
 - 표기 자체를 쓰지 않게 하는 설정(`"attribution": {"commit": "", "pr": ""}`)은 `devkit:setup`이 인터뷰 답에 따라 쓴다.
 - 가드 오류는 작업을 막지 않는다 (`onFailure: continue`). 애매한 명령은 통과시킨다 (오탐보다 미탐).
-- 테스트: `python3 -I hooks/guard_test.py`, `python3 -I hooks/session_start_test.py`, `python3 -I hooks/kitdeck_status_test.py`; 하네스·실행 기록: `python3 -I skills/run-app/scripts/runtime_test.py`, `python3 -I skills/check/scripts/record_run_test.py`, `python3 -I skills/check/scripts/task_status_test.py`; 설계서 분리: `python3 -I skills/develop-screen/scripts/extract_deck_test.py`; 교차 검증: `python3 -I skills/analyze/scripts/cross_check_test.py`
+- 테스트: `python3 -I hooks/guard_test.py`, `python3 -I hooks/session_start_test.py`, `python3 -I hooks/kitdeck_status_test.py`, `python3 -I skills/setup/scripts/plugin_option_test.py`; 하네스·실행 기록: `python3 -I skills/run-app/scripts/runtime_test.py`, `python3 -I skills/check/scripts/record_run_test.py`, `python3 -I skills/check/scripts/task_status_test.py`; 설계서 분리: `python3 -I skills/develop-screen/scripts/extract_deck_test.py`; 교차 검증: `python3 -I skills/analyze/scripts/cross_check_test.py`
 
 ## 원칙 변경과 스킬 추가
 
