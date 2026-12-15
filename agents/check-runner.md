@@ -29,7 +29,8 @@ Input from the caller: repo root, the changed paths or a base commit, optionally
 
 1. A table: `command · exit code · result`. Rows that did not run show `needs install` or `not run` with the reason. For `UNCONFIRMED`, instead a candidates table in the `.devkit/checks.md` row format: `subproject · kind · command · evidence · source`, with what you could not infer.
 2. Only the errors and warnings in the changed files, as `path:line message`. Give pre-existing ones in other files as a count.
-3. The last line, on its own with nothing after it:
+3. For `PASS (<k> not run)` and `FAIL (<n> commands)`, a fenced `json` block right before the last line listing every chosen command that did not pass: `[{"name": "<command>", "result": "exit <code>|not run|needs install", "detail": "<reason or first error>"}]`. The caller records it as is.
+4. The last line, on its own with nothing after it:
    - `CHECKS: PASS` when every chosen command ran and exited 0.
    - `CHECKS: PASS (<k> not run)` when at least one command ran, every command that ran exited 0, and k chosen commands did not run.
    - `CHECKS: FAIL (<n> commands)` when n commands exited non-zero.

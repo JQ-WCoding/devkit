@@ -87,7 +87,7 @@ def test_preflight_fail():
     check('preflight closed port: FAIL, nothing started, hint shown',
           code == 1 and 'open the tunnel' in out and 'starting' not in out and 'RUNTIME: FAIL' in out, out)
     check('preflight failure is recorded', len(recs) == 1 and recs[0]['verdict'] == 'FAIL'
-          and recs[0]['kind'] == 'runtime', json.dumps(recs))
+          and recs[0]['kind'] == 'up', json.dumps(recs))
 
 
 def test_up_status_down():
@@ -247,8 +247,10 @@ def test_record_run():
     except ValueError:
         check('CHECKS: PASS with a detail other than "<k> not run" is refused', True)
     repo = new_repo(None)
+    rows = os.path.join(tempfile.mkdtemp(), 'rows.json')
+    json.dump([{'name': 'e2e', 'result': 'not run', 'detail': 'needs a browser'}], open(rows, 'w'))
     r = sh(PY, '-I', os.path.join(HERE, '..', '..', 'check', 'scripts', 'record_run.py'), '--repo', repo,
-           '--line', 'CHECKS: PASS (1 not run)')
+           '--line', 'CHECKS: PASS (1 not run)', '--items', rows)
     path = r.stdout.strip()
     check('record without task goes to .devkit/runs/', r.returncode == 0 and '/.devkit/runs/' in path
           and json.load(open(path))['verdict'] == 'PARTIAL', r.stdout + r.stderr)

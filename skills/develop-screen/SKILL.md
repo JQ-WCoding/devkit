@@ -92,11 +92,11 @@ Follow the profile's layer order (default: schema baseline → data access → s
 
 ## 6. Verify
 
-- Checks: pick from the profile's checks (else its own discovery) through `devkit:check-runner` and record its `CHECKS:` line: `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/record_run.py" --repo <repo> --task <screen ID> --line "<line>"`.
+- Checks: pick from the profile's checks (else its own discovery) through `devkit:check-runner` and record its `CHECKS:` line: `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/record_run.py" --repo <repo> --task <screen ID> --line "<line>"` (a PARTIAL or FAIL line also takes the json rows block printed above it, `--items -`).
 - Running app: `devkit:run-app up --task <screen ID>` when the repo has `.devkit/runtime.json`, else only an environment the user started. Stop what you started at the end.
 - **Mockup comparison (required before reporting)**: capture each screen and popup with a browser tool and compare it item by item with the mockup (split direction, columns, required marks, masking, buttons, titles), in a table in the spec. A passing build is not "matches the document".
 - **Behaviour**: query → create → re-query → edit → re-query, confirming saved values with a DB read. For modify, walk the keep-as-is list. Use recognisable dummy data and report what is left behind. The user does password logins; ask again if a new tab needs one.
-- Have `devkit:verifier` judge the diff against the spec (feature numbers and keep-as-is list) — pass the spec path, its base commit and the `check-runner` result — and record its `VERDICT:` line the same way.
+- Have `devkit:verifier` judge the diff against the spec (feature numbers and keep-as-is list) — pass the spec path, its base commit and the `check-runner` result — and record its `VERDICT:` line the same way, as the last record: a check recorded after it means running the verifier again.
 - Write anything not run as `not run`.
 
 ## 🛑 B. DB apply

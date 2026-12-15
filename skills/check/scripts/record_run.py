@@ -1,10 +1,15 @@
-"""Write one machine-readable run record (a check, verifier, runtime, DB or baseline verdict) as JSON.
+"""Write one machine-readable run record (a check, verifier, hands-on, DB, baseline or app-start verdict) as JSON.
 
 Usage:
-  python3 -I record_run.py --repo <repo> [--task <id>] --line "CHECKS: PASS (2 not run)" [--summary <text>]
+  python3 -I record_run.py --repo <repo> [--task <id>] --line "CHECKS: PASS (2 not run)" --items - < rows.json
+  python3 -I record_run.py --repo <repo> [--task <id>] --line "VERDICT: PASS"
   python3 -I record_run.py --repo <repo> [--task <id>] --kind db --verdict FAIL --summary <text> [--items <json file|->]
   python3 -I record_run.py --repo <repo> [--task <id>] --kind runtime --verdict PASS --by user --summary <text> ...
 --by user marks a runtime or db check that the user did by hand (the record says so; reports call it human-verified).
+Kinds: checks and verifier (from --line), runtime (a hands-on check of the running app, by Claude or the user), db,
+baseline (baseline.py), up (run-app up: services started, nothing checked yet).
+A PARTIAL or FAIL line needs --items naming at least one row that did not pass (the json block check-runner and the
+verifier print before their last line); only "CHECKS: FAIL (none run)" goes without.
 Prints the path of the written file on stdout and `verdict: <PASS|FAIL|PARTIAL>` on stderr (quote that word in
 reports). Records go to <main repo>/.devkit/work/<task>/runs/ (or .devkit/runs/ without a task); --work-dir overrides
 the work folder when the repo rules name another one.
@@ -20,9 +25,10 @@ import subprocess
 import sys
 
 SCHEMA = 'devkit.run/1'
-KINDS = ('checks', 'verifier', 'runtime', 'db', 'baseline')
+KINDS = ('checks', 'verifier', 'runtime', 'db', 'baseline', 'up')
 VERDICTS = ('PASS', 'FAIL', 'PARTIAL')
 ITEM_KEYS = {'name', 'result', 'detail'}
+PASSING = {'PASS', 'MET', 'OK'}  # item results that count as passed; anything else is a row that did not pass
 BASELINE_KEYS = {'phase', 'base', 'pre_change', 'fingerprint'}  # written by baseline.py only
 # last-line contracts of the check-runner and verifier agents
 LINE = re.compile(r'^\s*(CHECKS|VERDICT):\s*(PASS|FAIL)\b\s*(\((.*)\))?\s*$')
@@ -80,6 +86,10 @@ def parse_line(line):
             # any other PASS detail could hide unrun work, so it is refused rather than recorded as PASS
             raise ValueError(f'{line!r}: a PASS detail must be "<k> not run"' + (' or "<n> items"' if kind == 'verifier' else ''))
     return kind, verdict, detail
+
+
+def failing(items):
+    return [it for it in items if str(it.get('result', '')).strip().upper() not in PASSING]
 
 
 def check_items(items):
@@ -158,7 +168,12 @@ def main(argv=None):
         items = []
         if a.items:
             text = sys.stdin.read() if a.items == '-' else open(a.items, encoding='utf-8').read()
-            items = json.loads(text)
+            items = check_items(json.loads(text))
+        if a.line and verdict != 'PASS' and summary != 'none run' and not failing(items):
+            # a count alone ("3 not run") cannot tell later readers which rows are left
+            raise ValueError(f'{a.line!r} needs the rows that did not pass: pass the json block printed above that line '
+                             'with --items - (a list of {"name", "result", "detail"}), e.g. '
+                             f'record_run.py --repo <repo> --task <ID> --line "{a.line}" --items - <<\'EOF\' ... EOF')
         path, note = write_record(a.repo, kind, verdict, summary, a.task, items, a.log, work_dir=a.work_dir, by=a.by)
     except (ValueError, OSError) as e:
         print(f'record_run: {e}', file=sys.stderr)

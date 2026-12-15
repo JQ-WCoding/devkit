@@ -15,7 +15,7 @@ python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/run-app/scripts/runtime.py" --repo <che
 | Command | Use |
 |---|---|
 | `preflight` | Check prerequisites only (tunnel ports and so on). Starts nothing |
-| `up [svc...] [--task <ID>]` | Preflight, run each service (plus its `depends`) by its mode, wait until ready, print `open` lines, write a `runtime` run record |
+| `up [svc...] [--task <ID>]` | Preflight, run each service (plus its `depends`) by its mode, wait until ready, print `open` lines, write an `up` run record (started, not checked) |
 | `status [--json]` | What this harness started for this checkout: mode, pid, port, ready or not, commit |
 | `down [svc...]` | Stop what the harness started for this checkout (a launched app through its `stop` command) |
 | `logs <svc> [-n N]` | Tail a service log |
@@ -42,10 +42,10 @@ After `RUNTIME: PASS`, the app is only up, not checked. Show:
 
 The user tries it. Claude drives it only when the user asks and a browser or desktop-control tool is available in the session; then follow the checklist the same way and report what each step showed.
 
-Record the result per checklist item: `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/record_run.py" --repo <repo> --task <ID> --kind runtime --verdict PASS|FAIL|PARTIAL --summary <text> --items <file>`, adding `--by user` when the user did the check (the verifier counts it as `human-verified`). Take the user's result as they said it; an item they did not try is `not run`.
+Record the result per checklist item, whoever did it, as a `runtime` record: `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/record_run.py" --repo <repo> --task <ID> --kind runtime --verdict PASS|FAIL|PARTIAL --summary <text> --items <file>`, adding `--by user` when the user did the check (the verifier counts it as `human-verified`; status shows it as checked by the user). With `--task`, run `devkit:verifier` after this record, not before (see `devkit:develop` step 3). Take the user's result as they said it; an item they did not try is `not run`.
 
 ## Results
 
 - Report from the script's output: each step's result line, the `open` lines and the last line `RUNTIME: PASS` / `RUNTIME: FAIL (<reason>)`. Never call a step up unless its line says `PASS`.
 - On `FAIL`, quote the reason and the log tail the script printed, and read more with `logs <svc>` if needed. Do not retry the same `up` more than once without a change (config, freed port, opened tunnel).
-- The record path printed as `record …` is the evidence that it started; the hands-on record is the evidence that it works.
+- The `up` record path printed as `record …` is the evidence that it started; the `runtime` hands-on record is the evidence that it works.

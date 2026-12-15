@@ -35,10 +35,16 @@ For `needs install` and `not run` rows, ask the user once with the reason per ro
 
 Report the commands run, exit codes, and only the errors related to the change (a count for pre-existing ones). Write checks that were not run as `not run`.
 
-The final `CHECKS:` line is check-runner's last line; if you ran rows yourself, form it again over all chosen commands by the Report rules in `${CLAUDE_PLUGIN_ROOT}/agents/check-runner.md`. Record it (add `--task <ID>` when working from an analysis doc):
+The final `CHECKS:` line is check-runner's last line; if you ran rows yourself, form it again (with its json rows block) over all chosen commands by the Report rules in `${CLAUDE_PLUGIN_ROOT}/agents/check-runner.md`. Record it (add `--task <ID>` when working from an analysis doc); a PARTIAL or FAIL line takes the json rows block on stdin, which names what is left:
 
 ```bash
-python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/record_run.py" --repo <repo root> --line "<CHECKS: line>"
+python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/record_run.py" --repo <repo root> --line "<CHECKS: line>" [--items - <<'EOF'
+<json rows block>
+EOF]
 ```
 
-Report the `verdict:` word it prints, never "passed" for a PARTIAL. That JSON record is the only evidence file; do not write other logs or reports into the repo.
+Report the `verdict:` word it prints, never "passed" for a PARTIAL.
+
+## Record kinds and task status
+
+Record kinds: `checks` and `verifier` (from `--line`), `runtime` (a hands-on check of the running app, by Claude or the user with `--by user`), `db`, `baseline` and `up` (`run-app up`: started, not checked). How far an analysis got comes from one rule: `python3 -I "${CLAUDE_PLUGIN_ROOT}/skills/check/scripts/task_status.py" --repo <repo> --task <ID>` prints the remaining rows and ends with `STATUS: done`, `done (<k> remaining)`, `verify again`, `verify failed`, `not done (<kind> FAIL)` or the stage reached (cases in `task_status_cases.json`). That JSON record is the only evidence file; do not write other logs or reports into the repo.
