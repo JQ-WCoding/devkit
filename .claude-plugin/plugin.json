@@ -1,6 +1,6 @@
 {
   "name": "devkit",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Team dev kit that sets up the same workflow in any repo and business domain: analyze, implement, verify, commit, push, PR/MR, plus rule setup and project-specific skill suggestions",
   "author": {
     "name": "JunQ"
@@ -18,6 +18,12 @@
       "title": "Git guard",
       "description": "Block or confirm forbidden Git commands, AI attribution and server starts before shell commands run (per-repo allow list: .devkit/guard.json)",
       "default": true
+    },
+    "docs_language": {
+      "type": "string",
+      "title": "Work document language",
+      "description": "Language for what devkit writes into .devkit (analysis docs, decision logs, run record summaries and rows), e.g. Korean or 한국어. Empty: English. A language set by the repo rules wins",
+      "default": ""
     }
   }
 }
