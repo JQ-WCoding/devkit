@@ -549,7 +549,7 @@ def cmd_up(args, cfg, main, root, instance):
     verdict = 'FAIL' if failed else 'PASS'
     summary = f'{failed} failed' if failed else f'{len(services)} service(s) ready on instance {instance}'
     try:
-        path, _ = record_run.write_record(root, 'runtime', verdict, summary, args.task, items, log=failed_log,
+        path, _ = record_run.write_record(root, 'up', verdict, summary, args.task, items, log=failed_log,
                                           started_at=started_at)
         print(f'record {path}')
     except (ValueError, OSError) as e:
