@@ -1,6 +1,7 @@
 """devkit hook for kitdeck: writes what this Claude Code session is doing to a small status file kitdeck shows.
 
-Runs only inside a kitdeck terminal (KITDECK_SESSION and KITDECK_STATUS_DIR set); anywhere else it exits at once.
+Runs only inside a kitdeck terminal (KITDECK_SESSION and KITDECK_STATUS_DIR set) or a Herdr terminal (HC_TERMINAL_ID set,
+for kitdeck's Herdr mods: the folder is ~/.local/state/kitdeck/status); anywhere else it exits at once.
 Reads the hook event JSON on stdin and writes <KITDECK_STATUS_DIR>/<KITDECK_SESSION>.json:
   {"state": "working|waiting|idle", "skill": "devkit:analyze"|null, "agent": "devkit:verifier"|null, "since": epoch s, "cwd": "..."}
 Never blocks or prints anything Claude sees; any error is swallowed.
@@ -16,6 +17,8 @@ SLASH = re.compile(r'^\s*/([\w.-]+(?::[\w.-]+)?)')
 
 def main():
     sid, folder = os.environ.get('KITDECK_SESSION', ''), os.environ.get('KITDECK_STATUS_DIR', '')
+    if not sid and os.environ.get('HC_TERMINAL_ID'):
+        sid, folder = os.environ['HC_TERMINAL_ID'], os.path.join(os.path.expanduser('~'), '.local', 'state', 'kitdeck', 'status')
     if not sid or not folder or not re.fullmatch(r'[\w.-]{1,80}', sid):
         return
     try:
