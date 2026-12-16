@@ -135,7 +135,7 @@ devkit 스킬은 `docs/rules/`를 직접 읽는다. 규칙을 바꿀 때도 이 
 
 **작업 문서 언어.** devkit은 분석 문서, 결정 기록, 실행 기록 문구를 영어로 쓴다. `/devkit:setup` 인터뷰에서 고른 문서 언어로 이 설정을 맞춰 준다. 직접 바꾸려면 `/plugin` > devkit > Configure options > Work document language를 설정하고(예: `한국어`) Claude Code를 재시작한다. 저장소 규칙이 언어를 정하면 그쪽이 우선한다. 템플릿 제목, ID, 판정 단어, `STATUS:` 줄은 그대로 두므로 kitdeck 같은 도구는 똑같이 동작한다.
 
-**kitdeck.** [kitdeck](https://github.com/JQ-WCoding/kitdeck) 터미널 안에서만(`KITDECK_SESSION` 설정됨) 훅이 세션이 실행 중인 devkit 스킬·에이전트나 사용자 입력 대기 여부를 상태 파일에 적고, kitdeck이 세션별로 보여 준다. kitdeck 밖에서는 아무 일도 하지 않는다.
+**kitdeck.** [kitdeck](https://github.com/JQ-WCoding/kitdeck) 터미널(`KITDECK_SESSION` 설정됨)이나 Herdr 터미널(`HC_TERMINAL_ID` 설정됨, 파일은 kitdeck의 Herdr mod가 읽는 `~/.local/state/kitdeck/status`) 안에서만 훅이 세션이 실행 중인 devkit 스킬·에이전트나 사용자 입력 대기 여부를 상태 파일에 적고, kitdeck이 세션별로 보여 준다. 그 밖에서는 아무 일도 하지 않는다.
 
 ## 설치
 

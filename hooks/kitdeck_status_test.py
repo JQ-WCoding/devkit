@@ -27,9 +27,21 @@ def fire(ev, env):
 
 def test_outside_kitdeck_does_nothing():
     d = tempfile.mkdtemp()
-    env = {k: v for k, v in os.environ.items() if not k.startswith('KITDECK_')}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('KITDECK_', 'HC_'))}
+    env['HOME'] = d
     p = subprocess.run([sys.executable, '-I', SCRIPT], input='{"hook_event_name": "Stop"}', capture_output=True, text=True, env=env)
-    check('no KITDECK_SESSION: exit 0, no output, nothing written', p.returncode == 0 and not p.stdout and not os.listdir(d))
+    check('no KITDECK_SESSION or HC_TERMINAL_ID: exit 0, no output, nothing written', p.returncode == 0 and not p.stdout and not os.listdir(d))
+
+
+def test_herdr_terminal():
+    home = tempfile.mkdtemp()
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('KITDECK_', 'HC_'))}
+    env.update(HOME=home, HC_TERMINAL_ID='t7')
+    p = subprocess.run([sys.executable, '-I', SCRIPT], input='{"hook_event_name": "UserPromptSubmit", "prompt": "/devkit:check"}',
+                       capture_output=True, text=True, env=env)
+    path = os.path.join(home, '.local', 'state', 'kitdeck', 'status', 't7.json')
+    ok = p.returncode == 0 and os.path.exists(path) and json.load(open(path)).get('skill') == 'devkit:check'
+    check('a Herdr terminal (HC_TERMINAL_ID) writes ~/.local/state/kitdeck/status/<id>.json', ok, p.stderr)
 
 
 def test_states():

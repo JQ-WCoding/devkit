@@ -135,7 +135,7 @@ Hooks run the command in the plugin option **Python command**, or `python3` when
 
 **Work document language.** devkit writes analysis docs, decision logs and run record text in English. `/devkit:setup` sets this to the document language you choose in its interview; to change it yourself, set `/plugin` > devkit > Configure options > Work document language (for example `Korean`) and restart Claude Code; a language set in the repo rules wins. Template headings, IDs, verdict words and `STATUS:` lines stay as they are, so readers such as kitdeck work the same.
 
-**kitdeck.** Inside a [kitdeck](https://github.com/JQ-WCoding/kitdeck) terminal (`KITDECK_SESSION` set), a hook writes which devkit skill or agent the session is running, or whether it waits for you, to a status file kitdeck shows per session. Outside kitdeck the hook does nothing.
+**kitdeck.** Inside a [kitdeck](https://github.com/JQ-WCoding/kitdeck) terminal (`KITDECK_SESSION` set) or a Herdr terminal (`HC_TERMINAL_ID` set; the file goes to `~/.local/state/kitdeck/status`, which kitdeck's Herdr mods read), a hook writes which devkit skill or agent the session is running, or whether it waits for you, to a status file kitdeck shows per session. Elsewhere the hook does nothing.
 
 ## Install
 
