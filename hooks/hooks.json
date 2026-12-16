@@ -1,5 +1,5 @@
 {
-  "description": "Injects the devkit judgment principles at session start, enforces Git and server-start rules in code before shell commands, and inside a kitdeck terminal only (KITDECK_SESSION set) writes which skill or agent the session is running for kitdeck to show. Requires Python 3: the python plugin option, python3 when unset (on Windows set py or the full path to python.exe; runs in Git Bash)",
+  "description": "Injects the devkit judgment principles at session start, enforces Git and server-start rules in code before shell commands, and inside a kitdeck or Herdr terminal only (KITDECK_SESSION or HC_TERMINAL_ID set) writes which skill or agent the session is running for kitdeck to show. Requires Python 3: the python plugin option, python3 when unset (on Windows set py or the full path to python.exe; runs in Git Bash)",
   "hooks": {
     "SessionStart": [
       {
@@ -34,7 +34,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "command": "[ -z \"$KITDECK_SESSION$HC_TERMINAL_ID\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
             "timeout": 5,
             "onFailure": "continue"
           }
@@ -48,7 +48,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "command": "[ -z \"$KITDECK_SESSION$HC_TERMINAL_ID\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
             "timeout": 5,
             "onFailure": "continue"
           }
@@ -61,7 +61,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "command": "[ -z \"$KITDECK_SESSION$HC_TERMINAL_ID\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
             "timeout": 5,
             "onFailure": "continue"
           }
@@ -74,7 +74,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "command": "[ -z \"$KITDECK_SESSION$HC_TERMINAL_ID\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
             "timeout": 5,
             "onFailure": "continue"
           }
@@ -87,7 +87,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "command": "[ -z \"$KITDECK_SESSION$HC_TERMINAL_ID\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
             "timeout": 5,
             "onFailure": "continue"
           }
@@ -100,7 +100,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "[ -z \"$KITDECK_SESSION\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
+            "command": "[ -z \"$KITDECK_SESSION$HC_TERMINAL_ID\" ] || \"${CLAUDE_PLUGIN_OPTION_PYTHON:-python3}\" -I \"${CLAUDE_PLUGIN_ROOT}/hooks/kitdeck_status.py\"",
             "timeout": 5,
             "onFailure": "continue"
           }
